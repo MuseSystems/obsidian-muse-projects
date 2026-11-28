@@ -6,6 +6,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
+		"dev-vault": "node scripts/dev-vault.mjs",
 		"prebuild": "node scripts/bundle-templates.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"pretest": "node scripts/bundle-templates.mjs",

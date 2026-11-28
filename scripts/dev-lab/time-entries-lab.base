@@ -1,0 +1,22 @@
+filters:
+  and:
+    - msprj_tsk_code == "LAB-00001"
+formulas:
+  closedMinutes: list(msprj_tsk_time_entries).filter(value.end).map((number(date(value.end)) - number(date(value.start))) / 60000).reduce(acc + value, 0)
+  clockedIn: list(msprj_tsk_time_entries).filter(!value.end).length > 0
+  closedMinutesToday: list(msprj_tsk_time_entries).filter(value.end && date(value.start).date() == today()).map((number(date(value.end)) - number(date(value.start))) / 60000).reduce(acc + value, 0)
+properties:
+  formula.closedMinutes:
+    displayName: Closed minutes
+  formula.clockedIn:
+    displayName: Clocked in
+  formula.closedMinutesToday:
+    displayName: Closed minutes today
+views:
+  - type: table
+    name: Lab
+    order:
+      - msprj_tsk_code
+      - formula.closedMinutes
+      - formula.clockedIn
+      - formula.closedMinutesToday

@@ -92,16 +92,25 @@ Details: [docs/README.md](docs/README.md).
 
 ## Developing
 
-This directory is the version-control root (jj, with colocated git). The enclosing vault is a local lab.
+This directory is the version-control root (jj, with colocated git).
 
 ```bash
 npm install
-npm run dev      # watch; writes main.js
-npm run build    # typecheck and production build
+npm run dev-vault
+npm run build
+npm run dev
 npm test
 ```
 
+`npm run dev-vault` creates `.dev-vault` and refuses when that folder already exists. `npm run dev-vault -- --reset` deletes it and creates it again. Reset refuses to delete a folder that has no `.muse-dev-vault` file. `npm run dev-vault -- --path <dir>` uses another folder under the same rule.
+
+Open `.dev-vault` as an Obsidian vault. On first open, Obsidian asks to trust the vault. Trust it. Community plugins stay off until the vault is trusted. The plugin then installs the shipped templates into `Templates/Muse Projects` and does not ask for a folder.
+
 `npm run dev` rebuilds `main.js` on change and regenerates `src/bundledTemplates.gen.ts` when `templates/` changes. `npm run build` and `npm test` regenerate that file first, then typecheck. The production build minifies `main.js` and omits the inline sourcemap. That `main.js` is committed. The GitHub release BRAT installs also attaches `manifest.json`, `main.js`, and `styles.css`.
+
+When `.dev-vault/.muse-dev-vault` exists, or `MUSE_DEV_VAULT` names an existing vault directory, `npm run dev` and `npm run build` copy `main.js`, `manifest.json`, and `styles.css` into that vault's plugin folder. The repo `main.js` stays the build output. Reload with **Reload app without saving**.
+
+The Daily notes template in the dev vault is `Templates/Muse Projects/daily/daily`. That file is not in this version.
 
 User documentation is [`docs/`](docs/README.md).
 

@@ -3,6 +3,7 @@ import process from 'process';
 import { watch } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { writeBundledTemplates } from './scripts/bundle-templates.mjs';
+import { copyPluginBuildToDevVault } from './scripts/dev-vault-copy.mjs';
 
 writeBundledTemplates();
 
@@ -43,6 +44,17 @@ const context = await esbuild.context({
 	treeShaking: true,
 	outfile: 'main.js',
 	minify: prod,
+	plugins: [
+		{
+			name: 'muse-dev-vault',
+			setup(build) {
+				build.onEnd((result) => {
+					if (result.errors.length > 0) return;
+					copyPluginBuildToDevVault();
+				});
+			},
+		},
+	],
 });
 
 if (prod) {

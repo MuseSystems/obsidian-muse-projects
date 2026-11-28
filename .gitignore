@@ -16,3 +16,6 @@ data.json
 
 # local development notes
 dev-notes/
+
+# generated dev vault
+.dev-vault/
