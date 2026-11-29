@@ -37,7 +37,6 @@ export default class MuseProjectsPlugin extends Plugin {
 	async onload() {
 		await this.loadSettings();
 		this.addSettingTab(new MuseProjectsSettingTab(this.app, this));
-		await ensureMsprjPropertyTypes(this.app);
 		scheduleEnsureObjectIds(this, () => this.settings.projectTemplatesPath);
 		startTaskListSync(this, () => this.settings.projectTemplatesPath);
 
@@ -168,6 +167,9 @@ export default class MuseProjectsPlugin extends Plugin {
 			ctx.addChild(new TimeReportBlock(el, source, ctx, this));
 		});
 		this.app.workspace.onLayoutReady(() => {
+			void ensureMsprjPropertyTypes(this.app).catch((err) => {
+				console.error('Muse Projects: property types', err);
+			});
 			void offerBundledTemplates(this);
 		});
 	}

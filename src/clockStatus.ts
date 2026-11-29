@@ -6,7 +6,6 @@ import { formatElapsed } from './stamps';
 /** Status bar view of the vault's open clock. Click runs Clock out. */
 export class ClockStatus {
 	private readonly item: HTMLElement;
-	private timer: number | null = null;
 	private mode: 'none' | 'one' | 'many' | 'skipped' = 'none';
 	private openStart = 0;
 	private openCode = '';
@@ -15,27 +14,13 @@ export class ClockStatus {
 	constructor(private readonly plugin: MuseProjectsPlugin) {
 		this.item = plugin.addStatusBarItem();
 		this.item.addClass('mod-clickable');
-		this.item.style.cursor = 'pointer';
+		this.item.addClass('msprj-clock-status');
 		this.item.hide();
 		plugin.registerDomEvent(this.item, 'click', () => {
 			void runClockOut(plugin);
 		});
+		plugin.registerInterval(window.setInterval(() => this.paintOne(), 1000));
 		plugin.clockWatch.subscribe((scan) => this.refresh(scan));
-	}
-
-	private ensureTimer(on: boolean): void {
-		if (on) {
-			if (this.timer !== null) {
-				return;
-			}
-			this.timer = window.setInterval(() => this.paintOne(), 1000);
-			this.plugin.registerInterval(this.timer);
-			return;
-		}
-		if (this.timer !== null) {
-			window.clearInterval(this.timer);
-			this.timer = null;
-		}
 	}
 
 	private oneLabel(): string {
@@ -63,10 +48,8 @@ export class ClockStatus {
 			this.openCode = open.code;
 			this.item.show();
 			this.paintOne();
-			this.ensureTimer(true);
 			return;
 		}
-		this.ensureTimer(false);
 		if (scan.opens.length > 1) {
 			this.mode = 'many';
 			const text = openClockRefusalMessage(scan.opens);

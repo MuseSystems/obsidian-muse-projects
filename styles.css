@@ -668,3 +668,7 @@ button.msprj-task-cards-file:hover {
 	}
 }
 
+.msprj-clock-status {
+	cursor: pointer;
+}
+
