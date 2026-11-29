@@ -1,6 +1,9 @@
 /** Frontmatter discriminator for Muse Projects–managed artifacts. */
 export const MSPRJ_ARCHETYPE = 'msprj_archetype';
 
+/** Create templates live in `<templates path>/<this>/`. */
+export const TEMPLATE_SCAFFOLDS_DIR = 'scaffolds';
+
 /** Archetype value for a project note. */
 export const MSPRJ_ARCHETYPE_PROJECT = 'project';
 
@@ -181,7 +184,7 @@ export const MSPRJ_ORG_TODO_DIR = 'msprj_org_todo_dir';
 export const MSPRJ_REPORT_ORG = 'msprj_report_org';
 /**
  * Folder name of the default project skeleton.
- * Empty means `project/default`, or an empty layout when that folder is absent.
+ * Empty means `scaffolds/project/default`, or an empty layout when that folder is absent.
  * A stored `default` stays on that vault default.
  * That layout's `_prj.md` is the project note template.
  */

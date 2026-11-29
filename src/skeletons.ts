@@ -6,7 +6,7 @@ import {
 	TFile,
 	TFolder,
 } from 'obsidian';
-import { MSPRJ_ARCHETYPE, isManagedArchetype } from './constants';
+import { MSPRJ_ARCHETYPE, TEMPLATE_SCAFFOLDS_DIR, isManagedArchetype } from './constants';
 import {
 	planSkeletonCopy,
 	skeletonTemplateNoteName,
@@ -47,17 +47,17 @@ export function skeletonDestinationPath(parentPath: string, folderName: string):
 	return normalizePath(parent ? `${parent}/${folderName}` : folderName);
 }
 
-/** `<templates path>/<owner>`, or empty when the templates path is empty. */
+/** `<templates path>/scaffolds/<owner>`, or empty when the templates path is empty. */
 export function skeletonsRoot(templatesPath: string, owner: SkeletonOwner): string {
 	const root = normalizePath(templatesPath.trim());
 	if (!root) {
 		return '';
 	}
-	return normalizePath(`${root}/${owner}`);
+	return normalizePath(`${root}/${TEMPLATE_SCAFFOLDS_DIR}/${owner}`);
 }
 
 /**
- * Immediate child folders of `<templates path>/<owner>`.
+ * Immediate child folders of `<templates path>/scaffolds/<owner>`.
  * Includes `default`. Returns [] when the path is empty, missing, or not a folder.
  * Files in that folder are ignored.
  */
@@ -105,7 +105,9 @@ export function resolveSkeletonFolder(
 	}
 	const found = folders.find((folder) => folder.name === name);
 	if (!found) {
-		throw new SkeletonChoiceError(`Skeleton "${owner}/${name}" was not found.`);
+		throw new SkeletonChoiceError(
+			`Skeleton "${TEMPLATE_SCAFFOLDS_DIR}/${owner}/${name}" was not found.`,
+		);
 	}
 	return found.folder;
 }
@@ -155,7 +157,7 @@ async function assertSkeletonTemplate(
 	noteFileName: string,
 ): Promise<void> {
 	const templateName = skeletonTemplateNoteName(owner);
-	const label = `${owner}/${templateFolder.name}`;
+	const label = `${TEMPLATE_SCAFFOLDS_DIR}/${owner}/${templateFolder.name}`;
 	const template = templateFolder.children.find(
 		(child) => child instanceof TFile && child.name === templateName,
 	);

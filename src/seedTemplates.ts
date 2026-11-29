@@ -1,5 +1,6 @@
 import { App, Notice, normalizePath, TFile, TFolder } from 'obsidian';
 import { BUNDLED_TEMPLATES } from './bundledTemplates.gen';
+import { legacyTemplateNotice } from './legacyTemplateNotice';
 import type { MuseProjectsSettings } from './settings';
 import { promptTemplateInstallFolder } from './templateSeedModal';
 import {
@@ -69,15 +70,62 @@ export function offerBundledTemplates(host: TemplateSeedHost): Promise<void> {
 			if (!root) {
 				if (host.settings.templateInstallDeclined) return;
 				await promptAndInstall(host);
-				return;
+			} else {
+				await applyBundledTemplateSeed(host, {
+					fillMissing: false,
+					updateUnmodified: host.settings.updateInstalledTemplates,
+					report: 'silent',
+				});
 			}
-			await applyBundledTemplateSeed(host, {
-				fillMissing: false,
-				updateUnmodified: host.settings.updateInstalledTemplates,
-				report: 'silent',
-			});
+			await notifyLegacyTemplateFolders(host);
 		}),
 	);
+}
+
+/**
+ * One notice when this root has `scaffolds/` and an old top-level archetype folder.
+ * Recorded per root so a later load does not repeat it.
+ */
+async function notifyLegacyTemplateFolders(host: TemplateSeedHost): Promise<void> {
+	const normalized = normalizeVaultRelativePath(host.settings.projectTemplatesPath);
+	if (!normalized) return;
+	let childNames: string[];
+	try {
+		childNames = await listChildFolderNames(host.app, normalized);
+	} catch (err) {
+		console.error('Muse Projects: legacy template folders', err);
+		return;
+	}
+	const decision = legacyTemplateNotice({
+		root: host.settings.projectTemplatesPath,
+		childNames,
+		shownRoots: host.settings.legacyTemplateNoticeRoots,
+	});
+	if (!decision.notice) return;
+	host.settings.legacyTemplateNoticeRoots = [...decision.shownRoots];
+	try {
+		await host.saveSettings();
+	} catch (err) {
+		console.error('Muse Projects: legacy template notice', err);
+	}
+	new Notice(decision.notice);
+}
+
+async function listChildFolderNames(app: App, root: string): Promise<string[]> {
+	const path = normalizePath(root);
+	const names = new Set<string>();
+	const listed = await app.vault.adapter.list(path);
+	for (const folder of listed.folders) {
+		const slash = folder.lastIndexOf('/');
+		names.add(slash === -1 ? folder : folder.slice(slash + 1));
+	}
+	const cached = app.vault.getAbstractFileByPath(path);
+	if (cached instanceof TFolder) {
+		for (const child of cached.children) {
+			if (child instanceof TFolder) names.add(child.name);
+		}
+	}
+	return [...names];
 }
 
 /** Write shipped files that are missing. Asks for a folder when the templates path is empty. */

@@ -564,7 +564,7 @@ export interface NewProjectContext {
 /**
  * Run the New Project suggest/modal chain.
  * Context fills the destination, the organization, both, or neither.
- * The skeleton is chosen on the form. Vault default is `project/default`, and that folder's `_prj.md` is the project note.
+ * The skeleton is chosen on the form. Vault default is `scaffolds/project/default`, and that folder's `_prj.md` is the project note.
  */
 export async function runNewProjectFlow(
 	plugin: MuseProjectsPlugin,

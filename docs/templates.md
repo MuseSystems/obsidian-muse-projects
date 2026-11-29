@@ -1,27 +1,28 @@
 # Templates
 
-**Templates path** is one vault folder. The plugin reads this layout inside it:
+**Templates path** is one vault folder. Create reads this layout inside it:
 
 ```text
-organization/<layout>/
-project/<layout>/
-document/<layout>/
-task/
-todo/
-feature/
-module/
-requirement/
-test-case/
-question/
-contract-term/
-glossary-entry/
-contact/
-resource/
+scaffolds/
+  organization/<layout>/
+  project/<layout>/
+  document/<layout>/
+  task/
+  todo/
+  feature/
+  module/
+  requirement/
+  test-case/
+  question/
+  contract-term/
+  glossary-entry/
+  contact/
+  resource/
 ```
 
 A layout is a folder of files plus the note template. The organization note template is `_org.md`. The project note template is `_prj.md`. The document note template is `_doc.md`. Create copies the folder and renames that file to the new note's file name. Any other note in the layout with `msprj_archetype` set is a create error.
 
-The folder `default` is the vault default layout. Any other folder name is a named layout. Files placed directly in `organization/`, `project/`, or `document/` are ignored.
+The folder `default` is the vault default layout. Any other folder name is a named layout. Files placed directly in `scaffolds/organization/`, `scaffolds/project/`, or `scaffolds/document/` are ignored.
 
 `default.md` in a note-template folder is the vault default for that note. Any other markdown file in that folder is a named template. The create form offers named templates when one exists besides `default.md`. A missing `default.md` uses the built-in note.
 
@@ -36,6 +37,8 @@ The plugin ships a copy of `templates/`. **Install starting templates** writes f
 **Update installed templates** replaces a file that still matches the copy this plugin last wrote. An edited file stays. A file you removed stays removed until install writes it again. A file added in a newer plugin is written when that file has never been installed in this folder.
 
 The first-load dialog uses the same install. **Not now** records the skip and does not ask again. Settings can install later.
+
+On load, when this folder contains `scaffolds/` and also still contains an old top-level archetype folder (`organization/`, `project/`, `document/`, `task/`, `todo/`, `feature/`, `module/`, `requirement/`, `test-case/`, `question/`, `contract-term/`, `glossary-entry/`, `contact/`, or `resource/`), one notice names those folders. They are not read. The notice is shown once for that templates root. The folders stay on disk. Move any edits into `scaffolds/` by hand.
 
 The installed folder contains `README.md`, which lists the shipped layouts and their folders.
 

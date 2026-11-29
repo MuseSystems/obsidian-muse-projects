@@ -22,6 +22,7 @@ import {
 	parseWeekStart,
 	type WeekStart,
 } from './weekStart';
+import { normalizeLegacyTemplateNoticeRoots } from './legacyTemplateNotice';
 import { installBundledTemplates, replaceUnmodifiedTemplates } from './seedTemplates';
 import { normalizeStoredTemplateSeed, type TemplateSeedRecord } from './templateSeedPlan';
 import { taskTodoEnabled } from './taskTodo';
@@ -30,9 +31,10 @@ export interface MuseProjectsSettings {
 	/**
 	 * Vault-relative template root.
 	 * The stored key stays `projectTemplatesPath` so existing vault data still loads.
-	 * `organization/<layout>/` and `project/<layout>/` are layouts.
-	 * The folder `default` is the vault default layout. Its `_org.md` or `_prj.md` is the note template.
-	 * `task/` and `todo/` hold note templates.
+	 * `scaffolds/organization/<layout>/`, `scaffolds/project/<layout>/`, and
+	 * `scaffolds/document/<layout>/` are layouts.
+	 * The folder `default` is the vault default layout. Its `_org.md`, `_prj.md`, or `_doc.md` is the note template.
+	 * `scaffolds/task/` and `scaffolds/todo/` hold note templates.
 	 */
 	projectTemplatesPath: string;
 	/**
@@ -73,6 +75,11 @@ export interface MuseProjectsSettings {
 	/** The operator skipped the first-run folder prompt. Settings can install later. */
 	templateInstallDeclined: boolean;
 	/**
+	 * Templates roots for which the old top-level archetype folders were named
+	 * as no longer read. One entry per root. A new root can be named once.
+	 */
+	legacyTemplateNoticeRoots: string[];
+	/**
 	 * Seed records keyed by templates root, then by path relative to that root.
 	 * `seeded` is a file this plugin wrote, or one that already matched the shipped copy.
 	 * `preexisting` was already in the folder and differed from the shipped copy.
@@ -90,6 +97,7 @@ export const DEFAULT_SETTINGS: MuseProjectsSettings = {
 	taskTodoDefault: false,
 	updateInstalledTemplates: false,
 	templateInstallDeclined: false,
+	legacyTemplateNoticeRoots: [],
 	templateSeeds: {},
 };
 
@@ -111,6 +119,9 @@ export function normalizeSettings(stored: unknown): MuseProjectsSettings {
 		taskTodoDefault: taskTodoEnabled(record.taskTodoDefault),
 		updateInstalledTemplates: seed.updateInstalledTemplates,
 		templateInstallDeclined: seed.templateInstallDeclined,
+		legacyTemplateNoticeRoots: normalizeLegacyTemplateNoticeRoots(
+			record.legacyTemplateNoticeRoots,
+		),
 		templateSeeds: seed.templateSeeds,
 	};
 }
@@ -135,7 +146,7 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Templates path')
 			.setDesc(
-				'Vault-relative template root. organization/ and project/ hold layout folders; default is the vault default, and its _org.md or _prj.md is the note. task/ and todo/ hold note templates. Type to autosuggest folders.',
+				'Vault-relative template root. scaffolds/organization/, scaffolds/project/, and scaffolds/document/ hold layout folders; default is the vault default, and its _org.md, _prj.md, or _doc.md is the note. scaffolds/task/ and scaffolds/todo/ hold note templates. Type to autosuggest folders.',
 			)
 			.addText((text) => {
 				text

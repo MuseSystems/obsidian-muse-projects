@@ -16,9 +16,9 @@ The form asks for a title, a scheduled date, and billable. The scheduled date de
 
 `msprj_todo` is not on the form. It is copied from the project's `msprj_prj_task_todo`. Absent on the project means off.
 
-When `task/` has a named template besides `default.md`, the form offers it. The prefill is the project's `msprj_prj_tpl_task`, otherwise the organization's `msprj_org_tpl_task`, otherwise `task/default.md`. The choice applies to that task only. A stored `default` stays on the vault default.
+When `scaffolds/task/` has a named template besides `default.md`, the form offers it. The prefill is the project's `msprj_prj_tpl_task`, otherwise the organization's `msprj_org_tpl_task`, otherwise `scaffolds/task/default.md`. The choice applies to that task only. A stored `default` stays on the vault default.
 
-The built-in note and `task/default.md` use a heading `<code> - <title>`. Create inserts that heading when the rendered note has none.
+The built-in note and `scaffolds/task/default.md` use a heading `<code> - <title>`. Create inserts that heading when the rendered note has none.
 
 ## Fields
 

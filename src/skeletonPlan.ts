@@ -1,3 +1,4 @@
+import { TEMPLATE_SCAFFOLDS_DIR } from './constants';
 import { VAULT_DEFAULT_TEMPLATE_STEM, normalizeTemplateStem } from './templateTokens';
 
 /** Organization, project, and document layouts. Each layout root holds that archetype's note template. */
@@ -81,7 +82,9 @@ export function planSkeletonCopy(
 			: null;
 	}
 	if (!folderNames.includes(stem)) {
-		throw new SkeletonChoiceError(`Skeleton "${owner}/${stem}" was not found.`);
+		throw new SkeletonChoiceError(
+			`Skeleton "${TEMPLATE_SCAFFOLDS_DIR}/${owner}/${stem}" was not found.`,
+		);
 	}
 	return stem;
 }

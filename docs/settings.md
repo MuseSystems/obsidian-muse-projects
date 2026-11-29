@@ -4,7 +4,7 @@
 
 | Setting | Stored as | Behavior |
 |---|---|---|
-| Templates path | `projectTemplatesPath` | Vault-relative template root. See [Templates](templates.md). **New Project** opens settings when this is empty. |
+| Templates path | `projectTemplatesPath` | Vault-relative template root. Create templates are in `scaffolds/` under that folder. See [Templates](templates.md). **New Project** opens settings when this is empty. |
 | Install starting templates | | Writes shipped template files that are missing. Files already in the folder stay. Asks for a folder when Templates path is empty. |
 | Update installed templates | `updateInstalledTemplates` | Off by default. On, a file that still matches the last copy this plugin wrote is replaced, at the moment the setting is turned on and again on later loads. An edited file stays. A shipped file that has never been installed in this folder is added. A removed file stays removed until **Install starting templates** runs. |
 | Standard week start | `weekStart` | Monday–Sunday, Sunday–Saturday, or Saturday–Friday. Monday–Sunday when unset. Reports that span organizations use this. A report for one organization uses that note's `msprj_org_week_start`. |

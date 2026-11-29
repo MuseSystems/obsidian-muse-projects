@@ -26,7 +26,7 @@ A blocked-by entry can still name another to-do.
 
 **New To-Do** is on the command palette, on a folder right-click, and on a note right-click. A note or folder under the templates tree does not offer it.
 
-The form asks for a title and a scheduled date. The date defaults to today. Empty is allowed. When `todo/` has a named template besides `default.md`, the form offers it. The vault default is `todo/default.md`, then the built-in note.
+The form asks for a title and a scheduled date. The date defaults to today. Empty is allowed. When `scaffolds/todo/` has a named template besides `default.md`, the form offers it. The vault default is `scaffolds/todo/default.md`, then the built-in note.
 
 The folder starts as the containing entity's to-do directory when that folder exists. Otherwise it starts as the entity folder, or the clicked folder when there is no entity. The form can change the folder.
 

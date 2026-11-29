@@ -5,6 +5,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { BUNDLED_TEMPLATES } from '../src/bundledTemplates.gen';
+import {
+	legacyTemplateNotice,
+	normalizeLegacyTemplateNoticeRoots,
+} from '../src/legacyTemplateNotice';
 import { sha256Hex } from '../src/sha256';
 import {
 	normalizeStoredTemplateSeed,
@@ -18,103 +22,103 @@ import {
 
 const REQUIRED_TEMPLATES = [
 	'README.md',
-	'contact/default.md',
-	'contract-term/default.md',
-	'document/default/_doc.md',
-	'document/default/notes/notes.md',
-	'document/default/todos/.gitkeep',
-	'document/design/_doc.md',
-	'document/design/features/features.md',
-	'document/design/glossary/glossary.md',
-	'document/design/modules/modules.md',
-	'document/design/notes/notes.md',
-	'document/design/todos/.gitkeep',
-	'document/guide/_doc.md',
-	'document/guide/chapters/chapters.md',
-	'document/guide/glossary/glossary.md',
-	'document/guide/notes/notes.md',
-	'document/guide/todos/.gitkeep',
-	'document/msa/_doc.md',
-	'document/msa/notes/notes.md',
-	'document/msa/schedules/schedules.md',
-	'document/msa/terms/terms.md',
-	'document/msa/todos/.gitkeep',
-	'document/requirements/_doc.md',
-	'document/requirements/glossary/glossary.md',
-	'document/requirements/notes/notes.md',
-	'document/requirements/questions/questions.md',
-	'document/requirements/requirements/requirements.md',
-	'document/requirements/todos/.gitkeep',
-	'document/statement-of-work/_doc.md',
-	'document/statement-of-work/notes/notes.md',
-	'document/statement-of-work/terms/terms.md',
-	'document/statement-of-work/todos/.gitkeep',
-	'document/test-plan/_doc.md',
-	'document/test-plan/cases/cases.md',
-	'document/test-plan/notes/notes.md',
-	'document/test-plan/todos/.gitkeep',
-	'feature/default.md',
-	'glossary-entry/default.md',
-	'module/default.md',
-	'organization/client/_org.md',
-	'organization/client/communications/communications.md',
-	'organization/client/contacts/contacts.md',
-	'organization/client/documents/documents.md',
-	'organization/client/llm/analysis/.gitkeep',
-	'organization/client/llm/brainstorming/.gitkeep',
-	'organization/client/llm/functional/.gitkeep',
-	'organization/client/llm/llm.md',
-	'organization/client/llm/planning/.gitkeep',
-	'organization/client/notes/notes.md',
-	'organization/client/projects/projects.md',
-	'organization/client/todos/.gitkeep',
-	'organization/default/_org.md',
-	'organization/default/communications/communications.md',
-	'organization/default/contacts/contacts.md',
-	'organization/default/llm/analysis/.gitkeep',
-	'organization/default/llm/brainstorming/.gitkeep',
-	'organization/default/llm/functional/.gitkeep',
-	'organization/default/llm/llm.md',
-	'organization/default/llm/planning/.gitkeep',
-	'organization/default/todos/.gitkeep',
-	'organization/employer/_org.md',
-	'organization/employer/communications/communications.md',
-	'organization/employer/contacts/contacts.md',
-	'organization/employer/documents/documents.md',
-	'organization/employer/llm/analysis/.gitkeep',
-	'organization/employer/llm/brainstorming/.gitkeep',
-	'organization/employer/llm/functional/.gitkeep',
-	'organization/employer/llm/llm.md',
-	'organization/employer/llm/planning/.gitkeep',
-	'organization/employer/notes/notes.md',
-	'organization/employer/projects/projects.md',
-	'organization/employer/todos/.gitkeep',
-	'project/default/_prj.md',
-	'project/default/documents/documents.md',
-	'project/default/llm/llm.md',
-	'project/default/todos/.gitkeep',
-	'project/household/_prj.md',
-	'project/household/documents/documents.md',
-	'project/household/notes/notes.md',
-	'project/self-improvement/_prj.md',
-	'project/self-improvement/documents/documents.md',
-	'project/self-improvement/notes/notes.md',
-	'project/services/_prj.md',
-	'project/services/communications/communications.md',
-	'project/services/documents/documents.md',
-	'project/services/notes/notes.md',
-	'project/software/_prj.md',
-	'project/software/designs/designs.md',
-	'project/software/documentation/documentation.md',
-	'project/software/notes/notes.md',
-	'project/software/requirements/requirements.md',
-	'project/software/test-plans/test-plans.md',
-	'question/default.md',
-	'requirement/default.md',
-	'resource/default.md',
-	'task/default.md',
-	'test-case/default.md',
-	'todo/default.md',
+	'scaffolds/contact/default.md',
+	'scaffolds/contract-term/default.md',
+	'scaffolds/document/default/_doc.md',
+	'scaffolds/document/default/notes/notes.md',
+	'scaffolds/document/default/todos/.gitkeep',
+	'scaffolds/document/design/_doc.md',
+	'scaffolds/document/design/features/features.md',
+	'scaffolds/document/design/glossary/glossary.md',
+	'scaffolds/document/design/modules/modules.md',
+	'scaffolds/document/design/notes/notes.md',
+	'scaffolds/document/design/todos/.gitkeep',
+	'scaffolds/document/guide/_doc.md',
+	'scaffolds/document/guide/chapters/chapters.md',
+	'scaffolds/document/guide/glossary/glossary.md',
+	'scaffolds/document/guide/notes/notes.md',
+	'scaffolds/document/guide/todos/.gitkeep',
+	'scaffolds/document/msa/_doc.md',
+	'scaffolds/document/msa/notes/notes.md',
+	'scaffolds/document/msa/schedules/schedules.md',
+	'scaffolds/document/msa/terms/terms.md',
+	'scaffolds/document/msa/todos/.gitkeep',
+	'scaffolds/document/requirements/_doc.md',
+	'scaffolds/document/requirements/glossary/glossary.md',
+	'scaffolds/document/requirements/notes/notes.md',
+	'scaffolds/document/requirements/questions/questions.md',
+	'scaffolds/document/requirements/requirements/requirements.md',
+	'scaffolds/document/requirements/todos/.gitkeep',
+	'scaffolds/document/statement-of-work/_doc.md',
+	'scaffolds/document/statement-of-work/notes/notes.md',
+	'scaffolds/document/statement-of-work/terms/terms.md',
+	'scaffolds/document/statement-of-work/todos/.gitkeep',
+	'scaffolds/document/test-plan/_doc.md',
+	'scaffolds/document/test-plan/cases/cases.md',
+	'scaffolds/document/test-plan/notes/notes.md',
+	'scaffolds/document/test-plan/todos/.gitkeep',
+	'scaffolds/feature/default.md',
+	'scaffolds/glossary-entry/default.md',
+	'scaffolds/module/default.md',
+	'scaffolds/organization/client/_org.md',
+	'scaffolds/organization/client/communications/communications.md',
+	'scaffolds/organization/client/contacts/contacts.md',
+	'scaffolds/organization/client/documents/documents.md',
+	'scaffolds/organization/client/llm/analysis/.gitkeep',
+	'scaffolds/organization/client/llm/brainstorming/.gitkeep',
+	'scaffolds/organization/client/llm/functional/.gitkeep',
+	'scaffolds/organization/client/llm/llm.md',
+	'scaffolds/organization/client/llm/planning/.gitkeep',
+	'scaffolds/organization/client/notes/notes.md',
+	'scaffolds/organization/client/projects/projects.md',
+	'scaffolds/organization/client/todos/.gitkeep',
+	'scaffolds/organization/default/_org.md',
+	'scaffolds/organization/default/communications/communications.md',
+	'scaffolds/organization/default/contacts/contacts.md',
+	'scaffolds/organization/default/llm/analysis/.gitkeep',
+	'scaffolds/organization/default/llm/brainstorming/.gitkeep',
+	'scaffolds/organization/default/llm/functional/.gitkeep',
+	'scaffolds/organization/default/llm/llm.md',
+	'scaffolds/organization/default/llm/planning/.gitkeep',
+	'scaffolds/organization/default/todos/.gitkeep',
+	'scaffolds/organization/employer/_org.md',
+	'scaffolds/organization/employer/communications/communications.md',
+	'scaffolds/organization/employer/contacts/contacts.md',
+	'scaffolds/organization/employer/documents/documents.md',
+	'scaffolds/organization/employer/llm/analysis/.gitkeep',
+	'scaffolds/organization/employer/llm/brainstorming/.gitkeep',
+	'scaffolds/organization/employer/llm/functional/.gitkeep',
+	'scaffolds/organization/employer/llm/llm.md',
+	'scaffolds/organization/employer/llm/planning/.gitkeep',
+	'scaffolds/organization/employer/notes/notes.md',
+	'scaffolds/organization/employer/projects/projects.md',
+	'scaffolds/organization/employer/todos/.gitkeep',
+	'scaffolds/project/default/_prj.md',
+	'scaffolds/project/default/documents/documents.md',
+	'scaffolds/project/default/llm/llm.md',
+	'scaffolds/project/default/todos/.gitkeep',
+	'scaffolds/project/household/_prj.md',
+	'scaffolds/project/household/documents/documents.md',
+	'scaffolds/project/household/notes/notes.md',
+	'scaffolds/project/self-improvement/_prj.md',
+	'scaffolds/project/self-improvement/documents/documents.md',
+	'scaffolds/project/self-improvement/notes/notes.md',
+	'scaffolds/project/services/_prj.md',
+	'scaffolds/project/services/communications/communications.md',
+	'scaffolds/project/services/documents/documents.md',
+	'scaffolds/project/services/notes/notes.md',
+	'scaffolds/project/software/_prj.md',
+	'scaffolds/project/software/designs/designs.md',
+	'scaffolds/project/software/documentation/documentation.md',
+	'scaffolds/project/software/notes/notes.md',
+	'scaffolds/project/software/requirements/requirements.md',
+	'scaffolds/project/software/test-plans/test-plans.md',
+	'scaffolds/question/default.md',
+	'scaffolds/requirement/default.md',
+	'scaffolds/resource/default.md',
+	'scaffolds/task/default.md',
+	'scaffolds/test-case/default.md',
+	'scaffolds/todo/default.md',
 ];
 
 function plan(args: {
@@ -350,10 +354,65 @@ test('bundled templates match templates/ and include the starting set', () => {
 	const readme = BUNDLED_TEMPLATES.find((file) => file.path === 'README.md');
 	assert.equal(readme?.content.startsWith('# Muse templates\n'), true);
 	assert.equal(readme?.content.includes('(lab)'), false);
-	const org = BUNDLED_TEMPLATES.find((file) => file.path === 'organization/default/_org.md');
+	assert.equal(readme?.content.includes('scaffolds/'), true);
+	const org = BUNDLED_TEMPLATES.find((file) => file.path === 'scaffolds/organization/default/_org.md');
 	assert.equal(org?.content.includes('msprj_archetype: organization'), true);
-	const keep = BUNDLED_TEMPLATES.find((file) => file.path === 'organization/default/todos/.gitkeep');
+	const keep = BUNDLED_TEMPLATES.find(
+		(file) => file.path === 'scaffolds/organization/default/todos/.gitkeep',
+	);
 	assert.equal(keep?.content, '');
+});
+
+test('a root with scaffolds and old archetype folders is named once', () => {
+	const children = ['task', 'notes', 'scaffolds', 'organization'];
+	const first = legacyTemplateNotice({
+		root: 'Templates/Muse Projects/',
+		childNames: children,
+		shownRoots: ['zeta', 'not a path/../x'],
+	});
+	assert.equal(
+		first.notice,
+		'No longer read: organization, task. Create reads scaffolds/.',
+	);
+	assert.deepEqual(first.shownRoots, ['Templates/Muse Projects', 'zeta']);
+	const again = legacyTemplateNotice({
+		root: 'Templates\\Muse Projects',
+		childNames: children,
+		shownRoots: first.shownRoots,
+	});
+	assert.equal(again.notice, null);
+	assert.deepEqual(again.shownRoots, ['Templates/Muse Projects', 'zeta']);
+});
+
+test('the old-folder notice waits until scaffolds exists and an old folder is present', () => {
+	assert.equal(
+		legacyTemplateNotice({
+			root: 'Templates',
+			childNames: ['organization', 'task'],
+			shownRoots: [],
+		}).notice,
+		null,
+	);
+	assert.equal(
+		legacyTemplateNotice({
+			root: 'Templates',
+			childNames: ['scaffolds'],
+			shownRoots: [],
+		}).notice,
+		null,
+	);
+	assert.equal(
+		legacyTemplateNotice({
+			root: '',
+			childNames: ['scaffolds', 'task'],
+			shownRoots: [],
+		}).notice,
+		null,
+	);
+	assert.deepEqual(
+		normalizeLegacyTemplateNoticeRoots([' Templates/A/ ', 'Templates/A', '', 1, null]),
+		['Templates/A'],
+	);
 });
 
 function readTemplates(dir: string, prefix = ''): { path: string; content: string }[] {

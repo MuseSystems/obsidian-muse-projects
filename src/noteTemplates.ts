@@ -17,6 +17,7 @@ import {
 	MSPRJ_ORG_TPL_TASK,
 	MSPRJ_PRJ_ORG,
 	MSPRJ_PRJ_TPL_TASK,
+	TEMPLATE_SCAFFOLDS_DIR,
 	isOrgResourceArchetype,
 	isSubordinateArchetype,
 	type OrgResourceArchetypeId,
@@ -292,11 +293,13 @@ function archetypeFolder(
 	if (!root) {
 		return null;
 	}
-	const folder = app.vault.getAbstractFileByPath(normalizePath(`${root}/${archetype}`));
+	const folder = app.vault.getAbstractFileByPath(
+		normalizePath(`${root}/${TEMPLATE_SCAFFOLDS_DIR}/${archetype}`),
+	);
 	return folder instanceof TFolder ? folder : null;
 }
 
-/** Markdown note templates directly inside `<templates path>/<archetype>/`. */
+/** Markdown note templates directly inside `<templates path>/scaffolds/<archetype>/`. */
 export function listNoteTemplateFiles(
 	app: App,
 	templatesPath: string,
@@ -369,7 +372,9 @@ export async function readNoteTemplate(
 		}
 		const file = findNoteTemplateFile(app, templatesPath, archetype, stem);
 		if (!file) {
-			throw new NoteTemplateError(`Note template "${archetype}/${stem}" was not found.`);
+			throw new NoteTemplateError(
+				`Note template "${TEMPLATE_SCAFFOLDS_DIR}/${archetype}/${stem}" was not found.`,
+			);
 		}
 		return app.vault.read(file);
 	}
@@ -378,7 +383,9 @@ export async function readNoteTemplate(
 		if (stem) {
 			const file = findNoteTemplateFile(app, templatesPath, archetype, stem);
 			if (!file) {
-				throw new NoteTemplateError(`Note template "${archetype}/${stem}" was not found.`);
+				throw new NoteTemplateError(
+				`Note template "${TEMPLATE_SCAFFOLDS_DIR}/${archetype}/${stem}" was not found.`,
+			);
 			}
 			return app.vault.read(file);
 		}

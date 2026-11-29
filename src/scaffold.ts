@@ -94,7 +94,7 @@ export interface ScaffoldOptions {
 	/** Vault-relative templates root; excluded from code uniqueness scan. */
 	projectTemplatesPath: string;
 	/**
-	 * Layout to copy. Null is the empty layout: no `project/default` folder.
+	 * Layout to copy. Null is the empty layout: no `scaffolds/project/default` folder.
 	 * A layout supplies the project note as `_prj.md`. An empty layout uses the built-in note.
 	 */
 	skeleton: TFolder | null;

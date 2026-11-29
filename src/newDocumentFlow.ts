@@ -51,7 +51,7 @@ export function documentFlowContextFromNote(
 
 /**
  * New Document. A passed destination skips the folder picker.
- * The skeleton is chosen on the form. Vault default is `document/default`, and that folder's `_doc.md` is the note.
+ * The skeleton is chosen on the form. Vault default is `scaffolds/document/default`, and that folder's `_doc.md` is the note.
  */
 export async function runNewDocumentFlow(
 	app: App,

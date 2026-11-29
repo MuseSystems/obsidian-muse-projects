@@ -3,25 +3,28 @@
 This folder is a Muse Projects template root. Set **Templates path** to this folder.
 
 ```text
-organization/<layout>/         organization layouts (`default` is the vault default)
-project/<layout>/              project layouts (`default` is the vault default)
-document/<layout>/             document layouts (`default` is the vault default)
-task/                          task note templates
-todo/                          to-do note templates
-feature/                       feature note templates
-module/                        module note templates
-requirement/                   requirement note templates
-test-case/                     test case note templates
-question/                      question note templates
-contract-term/                 contract term note templates
-glossary-entry/                glossary entry note templates
-contact/                       contact note templates
-resource/                      resource note templates
+scaffolds/
+  organization/<layout>/       organization layouts (`default` is the vault default)
+  project/<layout>/            project layouts (`default` is the vault default)
+  document/<layout>/           document layouts (`default` is the vault default)
+  task/                        task note templates
+  todo/                        to-do note templates
+  feature/                     feature note templates
+  module/                      module note templates
+  requirement/                 requirement note templates
+  test-case/                   test case note templates
+  question/                    question note templates
+  contract-term/               contract term note templates
+  glossary-entry/              glossary entry note templates
+  contact/                     contact note templates
+  resource/                    resource note templates
 ```
+
+Create reads `scaffolds/` only. An archetype folder next to `scaffolds/` is left in place and is not read.
 
 A layout is a folder of stock files plus the note template. The organization note template is `_org.md` at the layout root. The project note template is `_prj.md`. The document note template is `_doc.md`. Create copies the folder and renames that file to the new note's file name. Any other note with `msprj_archetype` set is a create error. The folder `default` is the vault default layout. Any other folder is a named layout.
 
-Subordinate notes, contacts, and resources are single files, the same shape as `task/` and `todo/`. `default.md` is the vault default. Another file in that folder is a named template.
+Subordinate notes, contacts, and resources are single files, the same shape as `scaffolds/task/` and `scaffolds/todo/`. `default.md` is the vault default. Another file in that folder is a named template.
 
 `msprj_org_todo_dir`, `msprj_prj_todo_dir`, and `msprj_doc_todo_dir` on the note name a folder inside the layout (`todos` in the shipped layouts). Create stores the vault path of that folder on the new note.
 

@@ -7,7 +7,7 @@ An organization is a note with `msprj_archetype: organization`.
 **New Organization.**
 
 1. Choose the destination folder. A right-click on one folder uses that folder and skips the picker.
-2. The form asks for the name, folder name, code, note file name, billable choice, week start, duration format, and clock format. When `organization/` has a named layout besides `default`, the form offers it.
+2. The form asks for the name, folder name, code, note file name, billable choice, week start, duration format, and clock format. When `scaffolds/organization/` has a named layout besides `default`, the form offers it.
 3. Create copies the layout to `destination/<folder name>/`. The layout's `_org.md` is renamed to the note file name. An empty layout writes the built-in note under that name.
 
 The folder name starts as a slug of the name: lowercase, `[a-z0-9]` kept, any other run of characters becomes one hyphen, hyphens trimmed.
@@ -38,8 +38,8 @@ The command opens the new note.
 | `msprj_org_week_start` | `monday`, `sunday`, or `saturday`. This organization's reports use it. A missing or unrecognized value uses the plugin standard until the note stores one. |
 | `msprj_org_duration_format` | `hours-minutes` or `decimal-hours`. Same fallback as week start. |
 | `msprj_org_clock_format` | `24-hour` or `12-hour`. Same fallback as week start. |
-| `msprj_org_skel_project` | Project layout folder name. Empty means `project/default`, or an empty layout when that folder is missing. A stored `default` stays on `project/default`. |
-| `msprj_org_tpl_task` | Task note template stem, such as `meeting` for `task/meeting.md`. Empty means `task/default.md`, then the built-in note. |
+| `msprj_org_skel_project` | Project layout folder name. Empty means `scaffolds/project/default`, or an empty layout when that folder is missing. A stored `default` stays on `scaffolds/project/default`. |
+| `msprj_org_tpl_task` | Task note template stem, such as `meeting` for `scaffolds/task/meeting.md`. Empty means `scaffolds/task/default.md`, then the built-in note. |
 | `msprj_org_todo_dir` | Vault path of the to-do folder. See [To-dos](todos.md). |
 
 A project under a child organization stores the child's code. That child's report counts the child's code. A parent report does not include a descendant organization's code.

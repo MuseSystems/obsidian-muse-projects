@@ -10,7 +10,7 @@ A project has one owner. A root project's owner is an organization note. A sub-p
 
 1. Choose the destination folder. A right-click on one folder uses that folder.
 2. The form asks for the project name, folder name, project code, note file name, organization code, and billable. It also asks whether new tasks are to-dos. That checkbox starts from the plugin setting **New tasks are to-dos**. A sub-project starts from that setting, not from the parent project.
-3. When `project/` has a named layout besides `default`, the form offers it. The prefill is the organization's `msprj_org_skel_project` when that name is one of those layouts. Vault default uses `project/default`. Choosing vault default does not follow a stored organization layout, and vault default is not written onto the project.
+3. When `scaffolds/project/` has a named layout besides `default`, the form offers it. The prefill is the organization's `msprj_org_skel_project` when that name is one of those layouts. Vault default uses `scaffolds/project/default`. Choosing vault default does not follow a stored organization layout, and vault default is not written onto the project.
 4. Create copies the layout to `destination/<folder name>/`. The layout's `_prj.md` is renamed to the note file name.
 
 The folder slug, code rules, and note file name follow the organization rules. The project note file name starts as `_prj-<code slug>-<name slug>.md`. The code must be unique among project notes. Notes under the templates path are ignored for that check.
@@ -43,7 +43,7 @@ The command opens the new note.
 | `msprj_prj_daily_surface` | On for a root. Off for a sub-project. A sub-project can be turned on later. |
 | `msprj_prj_general_admin` | Off on create when the template does not set a boolean. Tasks on a general-admin project stay on the General Admin list. The project is omitted from Active Projects. |
 | `msprj_todo` | Off on create. The daily to-do lists read this flag. |
-| `msprj_prj_tpl_task` | Task note template stem for this project. Empty inherits the organization, then `task/default.md`. |
+| `msprj_prj_tpl_task` | Task note template stem for this project. Empty inherits the organization, then `scaffolds/task/default.md`. |
 | `msprj_prj_todo_dir` | Vault path of the to-do folder. A sub-project uses its own value. |
 | `msprj_prj_opened` | Local date of create, when the template does not set it. |
 | `msprj_prj_proposed` | Proposal or bid date. |

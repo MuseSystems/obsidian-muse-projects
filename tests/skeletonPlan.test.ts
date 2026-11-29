@@ -46,7 +46,7 @@ test('a stored default stays on the vault default folder', () => {
 		() => planSkeletonCopy('project', { kind: 'inherit', inheritedStem: 'default' }, []),
 		(err: unknown) =>
 			err instanceof SkeletonChoiceError &&
-			err.message === 'Skeleton "project/default" was not found.',
+			err.message === 'Skeleton "scaffolds/project/default" was not found.',
 	);
 });
 
@@ -67,7 +67,7 @@ test('a named skeleton must exist, and an empty name is refused', () => {
 		() => planSkeletonCopy('organization', { kind: 'named', stem: 'missing' }, layouts),
 		(err: unknown) =>
 			err instanceof SkeletonChoiceError &&
-			err.message === 'Skeleton "organization/missing" was not found.',
+			err.message === 'Skeleton "scaffolds/organization/missing" was not found.',
 	);
 	assert.throws(
 		() => planSkeletonCopy('project', { kind: 'named', stem: '  ' }, layouts),
