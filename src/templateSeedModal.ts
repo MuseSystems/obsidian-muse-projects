@@ -1,6 +1,6 @@
 import { Modal, Notice, Setting, type App } from 'obsidian';
 import { FolderPathSuggest, folderStoragePath } from './folderSuggest';
-import { normalizeVaultRelativePath } from './templateSeedPlan';
+import { normalizeVaultRelativePath, templatesPathCharacterNotice } from './templateSeedPlan';
 
 /** Folder to install into, or null when the operator skips install. */
 export function promptTemplateInstallFolder(app: App): Promise<string | null> {
@@ -51,6 +51,11 @@ class TemplateInstallModal extends Modal {
 	}
 
 	private install(): void {
+		const notice = templatesPathCharacterNotice(this.folder);
+		if (notice) {
+			new Notice(notice);
+			return;
+		}
 		const root = normalizeVaultRelativePath(this.folder);
 		if (!root) {
 			new Notice('Choose a folder inside the vault.');

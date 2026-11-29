@@ -25,6 +25,7 @@ interface FixtureNote {
 
 interface FixtureDates {
 	today: string;
+	yesterday: string;
 	thisMonday: string;
 	lastWednesday: string;
 	nextMonday: string;
@@ -32,6 +33,7 @@ interface FixtureDates {
 
 interface FixtureModule {
 	devFixtures(runDate: Date): FixtureNote[];
+	devDailyNote(runDate: Date): { path: string; content: string };
 	fixtureDates(runDate: Date): FixtureDates;
 	renderFixtureNote(frontmatter: Record<string, unknown>, body: string): string;
 }
@@ -94,6 +96,7 @@ test('fixtures cover the dev vault cases', () => {
 	const notes = fixtures.devFixtures(when);
 	const dates = fixtures.fixtureDates(when);
 	assert.equal(dates.today, '2026-11-28');
+	assert.equal(dates.yesterday, '2026-11-27');
 	assert.equal(dates.thisMonday, '2026-11-23');
 	assert.equal(dates.lastWednesday, '2026-11-18');
 	assert.equal(dates.nextMonday, '2026-11-30');
@@ -114,6 +117,7 @@ test('fixtures cover the dev vault cases', () => {
 	assert.equal(app.frontmatter.msprj_prj_daily_surface, true);
 	assert.equal(app.frontmatter.msprj_prj_general_admin, false);
 	assert.equal(app.frontmatter.msprj_prj_task_todo, true);
+	assert.equal(app.frontmatter.msprj_prj_next_task_id, 8);
 	assert.equal(ownerPath(app), dev.path);
 	assert.equal(slice.frontmatter.msprj_prj_status, 'active');
 	assert.equal(slice.frontmatter.msprj_prj_daily_surface, false);
@@ -131,6 +135,7 @@ test('fixtures cover the dev vault cases', () => {
 	const blocked = one(notes, 'msprj_tsk_code', 'DEVAPP-004');
 	const done = one(notes, 'msprj_tsk_code', 'DEVAPP-005');
 	const cancelled = one(notes, 'msprj_tsk_code', 'DEVAPP-006');
+	const doneYesterday = one(notes, 'msprj_tsk_code', 'DEVAPP-007');
 	const adminTask = one(notes, 'msprj_tsk_code', 'DEVGA-001');
 	const clock = one(notes, 'msprj_tsk_code', 'DEVSLICE-001');
 
@@ -146,6 +151,9 @@ test('fixtures cover the dev vault cases', () => {
 	assert.equal(done.frontmatter.msprj_tsk_status, 'done');
 	assert.equal(done.frontmatter.msprj_tsk_completed, dates.today);
 	assert.equal(done.frontmatter.msprj_todo, true);
+	assert.equal(doneYesterday.frontmatter.msprj_tsk_status, 'done');
+	assert.equal(doneYesterday.frontmatter.msprj_tsk_completed, dates.yesterday);
+	assert.equal(doneYesterday.frontmatter.msprj_todo, true);
 	assert.equal(cancelled.frontmatter.msprj_tsk_status, 'cancelled');
 	assert.equal(cancelled.frontmatter.msprj_tsk_completed, dates.lastWednesday);
 	assert.equal(adminTask.frontmatter.msprj_tsk_general_admin, true);
@@ -204,6 +212,24 @@ test('fixtures cover the dev vault cases', () => {
 	assert.equal(ownerPath(one(notes, 'msprj_title', 'Ada Client')), dev.path);
 	assert.equal(one(notes, 'msprj_title', 'Dev wiki').frontmatter.msprj_archetype, 'resource');
 	assert.equal(ownerPath(one(notes, 'msprj_title', 'Dev wiki')), dev.path);
+});
+
+test('the yesterday daily note fills the install token and the date', () => {
+	const when = new Date(2026, 10, 28, 15, 4, 5);
+	const daily = fixtures.devDailyNote(when);
+	assert.equal(daily.path, 'Daily/2026-11-27.md');
+	const template = readFileSync(path.join(repoRoot, 'templates', 'daily', 'daily.md'), 'utf8');
+	assert.equal(
+		daily.content,
+		template
+			.replaceAll('{{msprj_templates_path}}', 'Templates/Muse Projects')
+			.replaceAll('{{date:YYYY-MM-DD}}', '2026-11-27'),
+	);
+	assert.equal(daily.content.includes('{{msprj_templates_path}}'), false);
+	assert.equal(daily.content.includes('{{date:YYYY-MM-DD}}'), false);
+	assert.match(daily.content, /^date: 2026-11-27$/m);
+	assert.match(daily.content, /!\[\[Templates\/Muse Projects\/bases\/daily-tasks\.base#Time\]\]/);
+	assert.match(daily.content, /!\[\[Templates\/Muse Projects\/bases\/daily-todos\.base#Completed Today\]\]/);
 });
 
 test('a Monday run places the current-week interval on that Monday', () => {
@@ -298,6 +324,8 @@ function assertVault(vault: string): void {
 		'utf8',
 	);
 	assert.equal(clock.split('\n').filter((line) => /^ +end:$/.test(line)).length, 1);
+	const daily = fixtures.devDailyNote(new Date());
+	assert.equal(readFileSync(path.join(vault, daily.path), 'utf8'), daily.content);
 	const lab = readFileSync(path.join(vault, 'Lab', 'time-entries-lab.md'), 'utf8');
 	const labSource = readFileSync(path.join(repoRoot, 'scripts', 'dev-lab', 'time-entries-lab.md'), 'utf8');
 	assert.equal(lab, labSource);

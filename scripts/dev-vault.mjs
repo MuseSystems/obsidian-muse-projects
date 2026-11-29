@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { devFixtures, renderFixtureNote } from './dev-fixtures.mjs';
+import { devDailyNote, devFixtures, renderFixtureNote } from './dev-fixtures.mjs';
 import { copyPluginBuild } from './dev-vault-copy.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -61,7 +61,8 @@ function main() {
 		nextTodoId: 6,
 	});
 
-	const notes = devFixtures(new Date());
+	const runDate = new Date();
+	const notes = devFixtures(runDate);
 	const dirs = new Set();
 	for (const fixture of notes) {
 		const full = path.join(vault, fixture.path);
@@ -78,6 +79,11 @@ function main() {
 			renderFixtureNote(fixture.frontmatter, fixture.body),
 		);
 	}
+
+	const daily = devDailyNote(runDate);
+	const dailyFile = path.join(vault, daily.path);
+	mkdirSync(path.dirname(dailyFile), { recursive: true });
+	writeFileSync(dailyFile, daily.content);
 
 	const labDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dev-lab');
 	mkdirSync(path.join(vault, 'Lab'), { recursive: true });

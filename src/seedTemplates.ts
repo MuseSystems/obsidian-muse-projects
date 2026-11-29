@@ -5,9 +5,11 @@ import type { MuseProjectsSettings } from './settings';
 import { promptTemplateInstallFolder } from './templateSeedModal';
 import {
 	planTemplateSeed,
+	renderInstallTokens,
 	templateSeedNotice,
 	templateSeedRecordsEqual,
 	normalizeVaultRelativePath,
+	type BundledTemplateFile,
 	type TemplateSeedRecord,
 	type TemplateSeedReport,
 } from './templateSeedPlan';
@@ -197,9 +199,10 @@ async function applyBundledTemplateSeed(host: TemplateSeedHost, options: SeedApp
 		return;
 	}
 
+	const bundled = bundledTemplatesForRoot(root);
 	const existing = new Map<string, string>();
 	const unreadable = new Set<string>();
-	for (const file of BUNDLED_TEMPLATES) {
+	for (const file of bundled) {
 		const read = await readVaultFile(host.app, `${root}/${file.path}`);
 		if (read.kind === 'missing') continue;
 		if (read.kind === 'unreadable') {
@@ -211,7 +214,7 @@ async function applyBundledTemplateSeed(host: TemplateSeedHost, options: SeedApp
 
 	const previous = host.settings.templateSeeds[root];
 	const plan = planTemplateSeed({
-		bundled: BUNDLED_TEMPLATES,
+		bundled,
 		existing,
 		unreadable,
 		records: previous,
@@ -260,6 +263,14 @@ async function applyBundledTemplateSeed(host: TemplateSeedHost, options: SeedApp
 		report: options.report,
 	});
 	if (notice) new Notice(notice);
+}
+
+/** Shipped files with `{{msprj_templates_path}}` replaced. Other tokens stay. */
+function bundledTemplatesForRoot(root: string): BundledTemplateFile[] {
+	return BUNDLED_TEMPLATES.map((file) => ({
+		path: file.path,
+		content: renderInstallTokens(file.content, root),
+	}));
 }
 
 async function ensureFolder(app: App, vaultPath: string): Promise<void> {

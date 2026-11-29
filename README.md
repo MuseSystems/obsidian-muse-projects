@@ -86,6 +86,8 @@ Commands are in the command palette. The same creates are on a file-explorer fol
 
 **Settings → Muse Projects** holds the templates path, report formats, the to-do counter, and the default for new tasks that are also to-dos.
 
+The daily note is a core Daily Notes template at `<templates path>/daily/daily`. Enable Bases and Daily notes. See [Daily note](docs/daily.md).
+
 Notes are recognized by the frontmatter field `msprj_archetype`, not by the file name.
 
 Details: [docs/README.md](docs/README.md).
@@ -110,7 +112,7 @@ Open `.dev-vault` as an Obsidian vault. On first open, Obsidian asks to trust th
 
 When `.dev-vault/.muse-dev-vault` exists, or `MUSE_DEV_VAULT` names an existing vault directory, `npm run dev` and `npm run build` copy `main.js`, `manifest.json`, and `styles.css` into that vault's plugin folder. The repo `main.js` stays the build output. Reload with **Reload app without saving**.
 
-The Daily notes template in the dev vault is `Templates/Muse Projects/daily/daily`. That file is not in this version.
+The Daily notes template in the dev vault is `Templates/Muse Projects/daily/daily`. The plugin installs that file. The vault also contains a daily note for yesterday under `Daily/`.
 
 User documentation is [`docs/`](docs/README.md).
 

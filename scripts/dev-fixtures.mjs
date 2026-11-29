@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DEV_TEMPLATES_PATH = 'Templates/Muse Projects';
 
 /**
  * Obsidian 1.15.0 frontmatter writer. Same options as tests/yamlRoundTrip.test.ts.
@@ -21,10 +27,29 @@ export function fixtureDates(runDate) {
 	const thisMonday = mondayOf(today);
 	return {
 		today,
+		yesterday: shiftISODate(today, -1),
 		thisMonday,
 		lastWednesday: shiftISODate(thisMonday, -5),
 		nextMonday: shiftISODate(thisMonday, 7),
 	};
+}
+
+/**
+ * Daily note for the day before `runDate`, built from `templates/daily/daily.md`.
+ * The install token and `{{date:YYYY-MM-DD}}` are filled. Other tokens stay.
+ * @param {Date} runDate
+ * @returns {{ path: string, content: string }}
+ */
+export function devDailyNote(runDate) {
+	if (!(runDate instanceof Date) || Number.isNaN(runDate.getTime())) {
+		throw new Error('devDailyNote requires a real Date.');
+	}
+	const yesterday = fixtureDates(runDate).yesterday;
+	const template = readFileSync(path.join(repoRoot, 'templates', 'daily', 'daily.md'), 'utf8');
+	const content = template
+		.replaceAll('{{msprj_templates_path}}', DEV_TEMPLATES_PATH)
+		.replaceAll('{{date:YYYY-MM-DD}}', yesterday);
+	return { path: `Daily/${yesterday}.md`, content };
 }
 
 /**
@@ -66,6 +91,7 @@ export function devFixtures(runDate) {
 	const blockedTask = taskPath(appFolder, 'DEVAPP-004', 'Blocked task');
 	const doneToday = taskPath(appFolder, 'DEVAPP-005', 'Done today');
 	const cancelledLast = taskPath(appFolder, 'DEVAPP-006', 'Cancelled last week');
+	const doneYesterday = taskPath(appFolder, 'DEVAPP-007', 'Done yesterday');
 	const adminTask = taskPath(gaFolder, 'DEVGA-001', 'Admin task');
 	const clockTask = taskPath(sliceFolder, 'DEVSLICE-001', 'Open clock');
 
@@ -119,7 +145,7 @@ export function devFixtures(runDate) {
 			code: 'DEVAPP',
 			owner: devNote,
 			status: 'active',
-			nextTaskId: 7,
+			nextTaskId: 8,
 			dailySurface: true,
 			generalAdmin: false,
 			taskTodo: true,
@@ -228,6 +254,17 @@ export function devFixtures(runDate) {
 			todo: true,
 			scheduled: null,
 			completed: dates.lastWednesday,
+		}),
+		taskNote(doneYesterday, {
+			title: 'Done yesterday',
+			code: 'DEVAPP-007',
+			project: appNote,
+			projectCode: 'DEVAPP',
+			generalAdmin: false,
+			status: 'done',
+			todo: true,
+			scheduled: null,
+			completed: dates.yesterday,
 		}),
 		taskNote(adminTask, {
 			title: 'Admin task',

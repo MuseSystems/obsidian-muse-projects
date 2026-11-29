@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 import { BUNDLED_TEMPLATES } from '../src/bundledTemplates.gen';
 import {
 	legacyTemplateNotice,
@@ -14,14 +15,20 @@ import {
 	normalizeStoredTemplateSeed,
 	normalizeVaultRelativePath,
 	planTemplateSeed,
+	renderInstallTokens,
 	templateSeedNotice,
 	templateSeedRecordsEqual,
+	templatesPathCharacterNotice,
 	type BundledTemplateFile,
 	type TemplateSeedRecord,
 } from '../src/templateSeedPlan';
 
 const REQUIRED_TEMPLATES = [
 	'README.md',
+	'bases/active-projects.base',
+	'bases/daily-tasks.base',
+	'bases/daily-todos.base',
+	'daily/daily.md',
 	'scaffolds/contact/default.md',
 	'scaffolds/contract-term/default.md',
 	'scaffolds/document/default/_doc.md',
@@ -158,6 +165,76 @@ test('templates path rejects the vault root and paths that leave the vault', () 
 	assert.equal(normalizeVaultRelativePath('../Foo'), null);
 	assert.equal(normalizeVaultRelativePath('C:/vault'), null);
 	assert.equal(normalizeVaultRelativePath('todos/.gitkeep'), 'todos/.gitkeep');
+});
+
+test('templates path refuses characters that break a wikilink or a quoted filter', () => {
+	const notice = 'Templates path cannot contain [ ] # ^ | " \' or \\.';
+	assert.equal(templatesPathCharacterNotice(''), null);
+	assert.equal(templatesPathCharacterNotice('Templates/Muse Projects'), null);
+	assert.equal(templatesPathCharacterNotice('_project-templates'), null);
+	assert.equal(templatesPathCharacterNotice('  project-templates  '), null);
+	for (const ch of ['[', ']', '#', '^', '|', '"', "'", '\\']) {
+		assert.equal(templatesPathCharacterNotice(`Templates/Muse${ch}Projects`), notice, ch);
+	}
+	assert.equal(templatesPathCharacterNotice('Foo\\Bar'), notice);
+	assert.equal(normalizeVaultRelativePath('Foo\\Bar'), 'Foo/Bar');
+});
+
+test('install token replacement leaves create-time tokens', () => {
+	const root = 'Templates/Muse Projects';
+	const raw = [
+		'date: {{date:YYYY-MM-DD}}',
+		'{{title}}',
+		'{{msprj_tsk_code}}',
+		'![[{{msprj_templates_path}}/bases/daily-tasks.base#Time]]',
+		'- \'!file.inFolder("{{msprj_templates_path}}")\'',
+		'{{msprj_templates_path_extra}}',
+	].join('\n');
+	assert.equal(
+		renderInstallTokens(raw, root),
+		[
+			'date: {{date:YYYY-MM-DD}}',
+			'{{title}}',
+			'{{msprj_tsk_code}}',
+			`![[${root}/bases/daily-tasks.base#Time]]`,
+			`- '!file.inFolder("${root}")'`,
+			'{{msprj_templates_path_extra}}',
+		].join('\n'),
+	);
+	const plain = 'no token\n';
+	assert.equal(renderInstallTokens(plain, root), plain);
+});
+
+test('a seed plan hashes the rendered install text', () => {
+	const root = 'Templates/Muse Projects';
+	const raw = 'note {{title}}\n![[{{msprj_templates_path}}/bases/daily-tasks.base#Time]]\n';
+	const plain = '# unchanged\n';
+	const renderedDaily = renderInstallTokens(raw, root);
+	const result = plan({
+		bundled: [
+			{ path: 'daily/daily.md', content: renderedDaily },
+			{ path: 'scaffolds/task/default.md', content: renderInstallTokens(plain, root) },
+		],
+	});
+	const daily = result.writes.find((write) => write.path === 'daily/daily.md');
+	assert.equal(daily?.content, `note {{title}}\n![[${root}/bases/daily-tasks.base#Time]]\n`);
+	assert.equal(daily?.content.includes('{{title}}'), true);
+	assert.equal(daily?.content.includes('{{msprj_templates_path}}'), false);
+	const dailyRecord = result.files['daily/daily.md'];
+	assert.equal(dailyRecord?.state === 'seeded' ? dailyRecord.hash : '', sha256Hex(renderedDaily));
+	const task = result.files['scaffolds/task/default.md'];
+	assert.equal(task?.state === 'seeded' ? task.hash : '', sha256Hex(plain));
+
+	const next = renderInstallTokens(raw, 'Other/Templates');
+	const updated = plan({
+		bundled: [{ path: 'daily/daily.md', content: next }],
+		existing: new Map([['daily/daily.md', renderedDaily]]),
+		records: result.files,
+		updateUnmodified: true,
+	});
+	assert.deepEqual(updated.writes, [{ path: 'daily/daily.md', content: next, kind: 'update' }]);
+	const nextRecord = updated.files['daily/daily.md'];
+	assert.equal(nextRecord?.state === 'seeded' ? nextRecord.hash : '', sha256Hex(next));
 });
 
 test('stored seed records keep a seeded hash and a preexisting file', () => {
@@ -355,6 +432,30 @@ test('bundled templates match templates/ and include the starting set', () => {
 	assert.equal(readme?.content.startsWith('# Muse templates\n'), true);
 	assert.equal(readme?.content.includes('(lab)'), false);
 	assert.equal(readme?.content.includes('scaffolds/'), true);
+	assert.equal(readme?.content.includes('bases/'), true);
+	assert.equal(readme?.content.includes('daily/'), true);
+	assert.equal(readme?.content.includes('{{msprj_templates_path}}'), true);
+	const root = 'Templates/Muse Projects';
+	for (const rel of ['bases/active-projects.base', 'bases/daily-tasks.base', 'bases/daily-todos.base']) {
+		const base = BUNDLED_TEMPLATES.find((file) => file.path === rel);
+		assert.equal(base?.content.includes('- \'!file.inFolder("{{msprj_templates_path}}")\''), true, rel);
+		assert.equal(base?.content.includes('_project-templates'), false, rel);
+		const rendered = renderInstallTokens(base?.content ?? '', root);
+		const parsed = parse(rendered) as { filters?: { and?: unknown[] } };
+		assert.equal(parsed.filters?.and?.includes(`!file.inFolder("${root}")`), true, rel);
+		assert.equal(rendered.includes('{{msprj_templates_path}}'), false, rel);
+	}
+	const daily = BUNDLED_TEMPLATES.find((file) => file.path === 'daily/daily.md');
+	assert.equal(daily?.content.includes('date: {{date:YYYY-MM-DD}}'), true);
+	assert.equal(daily?.content.includes('![[{{msprj_templates_path}}/bases/daily-tasks.base#Time]]'), true);
+	const installed = renderInstallTokens(daily?.content ?? '', root);
+	assert.equal(installed.includes(`![[${root}/bases/daily-tasks.base#Time]]`), true);
+	assert.equal(installed.includes('date: {{date:YYYY-MM-DD}}'), true);
+	assert.equal(installed.includes('{{msprj_templates_path}}'), false);
+	const dailyRecord = plan({
+		bundled: [{ path: 'daily/daily.md', content: installed }],
+	}).files['daily/daily.md'];
+	assert.equal(dailyRecord?.state === 'seeded' ? dailyRecord.hash : '', sha256Hex(installed));
 	const org = BUNDLED_TEMPLATES.find((file) => file.path === 'scaffolds/organization/default/_org.md');
 	assert.equal(org?.content.includes('msprj_archetype: organization'), true);
 	const keep = BUNDLED_TEMPLATES.find(

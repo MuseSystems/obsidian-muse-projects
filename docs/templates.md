@@ -18,6 +18,8 @@ scaffolds/
   glossary-entry/
   contact/
   resource/
+bases/
+daily/
 ```
 
 A layout is a folder of files plus the note template. The organization note template is `_org.md`. The project note template is `_prj.md`. The document note template is `_doc.md`. Create copies the folder and renames that file to the new note's file name. Any other note in the layout with `msprj_archetype` set is a create error.
@@ -41,6 +43,24 @@ The first-load dialog uses the same install. **Not now** records the skip and do
 On load, when this folder contains `scaffolds/` and also still contains an old top-level archetype folder (`organization/`, `project/`, `document/`, `task/`, `todo/`, `feature/`, `module/`, `requirement/`, `test-case/`, `question/`, `contract-term/`, `glossary-entry/`, `contact/`, or `resource/`), one notice names those folders. They are not read. The notice is shown once for that templates root. The folders stay on disk. Move any edits into `scaffolds/` by hand.
 
 The installed folder contains `README.md`, which lists the shipped layouts and their folders.
+
+## Bases and the daily note
+
+`bases/` holds bases that notes embed. `daily/daily.md` is the daily note template. See [Daily note](daily.md).
+
+`{{msprj_templates_path}}` is replaced with the templates path when a shipped file is installed. No other token is replaced at install. `{{date:...}}`, `{{title}}`, and create-time `{{msprj_*}}` tokens stay in the file.
+
+A base excludes the templates folder with this filter, quoted so the file stays valid YAML:
+
+```text
+- '!file.inFolder("{{msprj_templates_path}}")'
+```
+
+An embed names the base the same way: `![[{{msprj_templates_path}}/bases/daily-tasks.base#Time]]`.
+
+The templates path cannot contain `[`, `]`, `#`, `^`, `|`, `"`, `'`, or `\`. Those characters break a wikilink or the quoted filter. The install dialog and the templates path setting refuse them.
+
+Renaming the templates folder in the file explorer does not rewrite the setting or the paths already written into installed bases. Pointing the setting at another folder installs the shipped files there. The previous folder is left as it is.
 
 ## Shipped layouts
 

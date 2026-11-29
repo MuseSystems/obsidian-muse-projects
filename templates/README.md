@@ -18,6 +18,8 @@ scaffolds/
   glossary-entry/              glossary entry note templates
   contact/                     contact note templates
   resource/                    resource note templates
+bases/                         bases embedded by notes
+daily/                         daily note template
 ```
 
 Create reads `scaffolds/` only. An archetype folder next to `scaffolds/` is left in place and is not read.
@@ -35,3 +37,5 @@ Subordinate notes, contacts, and resources are single files, the same shape as `
 `default` is the simple document. Its folders are `notes/` and `todos/`. `design` is a product structure. The note has Intent, Structure, Decisions, and Open questions. Its folders are `modules/`, `features/`, `glossary/`, `notes/`, and `todos/`. `requirements` is what the product must do. The note has Scope, Requirements, Out of scope, and Open questions. Its folders are `requirements/`, `questions/`, `glossary/`, `notes/`, and `todos/`. `test-plan` is what will be shown. The note has Coverage, Environment, Cases, and Open questions. Its folders are `cases/`, `notes/`, and `todos/`. `guide` is reader-facing documentation. The note has Audience and How to read this. Its folders are `chapters/`, `glossary/`, `notes/`, and `todos/`. `msa` is a framework agreement. The note has Parties, Framework, Order process, Term, and Open terms. Its folders are `terms/`, `schedules/`, `notes/`, and `todos/`. `statement-of-work` is the scope of one engagement. The note has Scope, Deliverables, Assumptions, Acceptance, and Open terms. Its folders are `terms/`, `notes/`, and `todos/`.
 
 Markdown in a layout receives the same tokens as the new note. `{{title}}` on the new note is the chosen file name without `.md`. On any other markdown file it is that file's basename.
+
+`{{msprj_templates_path}}` in a shipped file is replaced with this folder's path when the plugin installs the file. `{{date}}`, `{{title}}`, and other `{{msprj_*}}` tokens are left as written. The templates path cannot contain `[`, `]`, `#`, `^`, `|`, `"`, `'`, or `\`. Renaming this folder in the file explorer does not change the path stored in the setting or the paths already written into the bases. Point the setting at the new folder to install there.

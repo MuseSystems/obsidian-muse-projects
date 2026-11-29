@@ -48,6 +48,35 @@ export function normalizeVaultRelativePath(value: string): string | null {
 	return path;
 }
 
+/** Characters that break a wikilink or the quoted `file.inFolder` filter. */
+const TEMPLATES_PATH_FORBIDDEN = '[]#^|"\'\\';
+
+const TEMPLATES_PATH_CHARACTER_NOTICE =
+	'Templates path cannot contain [ ] # ^ | " \' or \\.';
+
+/**
+ * Notice when `value` contains a character that breaks a wikilink or the quoted base filter.
+ * Null when every character can be installed. Checked on the given text, before slash folding.
+ */
+export function templatesPathCharacterNotice(value: string): string | null {
+	for (const ch of value) {
+		if (TEMPLATES_PATH_FORBIDDEN.includes(ch)) return TEMPLATES_PATH_CHARACTER_NOTICE;
+	}
+	return null;
+}
+
+const INSTALL_TOKEN = '{{msprj_templates_path}}';
+
+/**
+ * Replace `{{msprj_templates_path}}` with the templates root.
+ * `{{date:...}}`, `{{title}}`, and create-time `{{msprj_*}}` tokens stay.
+ * A file with no install token is returned unchanged.
+ */
+export function renderInstallTokens(content: string, root: string): string {
+	if (!content.includes(INSTALL_TOKEN)) return content;
+	return content.replaceAll(INSTALL_TOKEN, root);
+}
+
 function parseSeedRecord(value: unknown): TemplateSeedRecord | null {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
 	const record = value as Record<string, unknown>;

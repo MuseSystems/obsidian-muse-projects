@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from 'obsidian';
+import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import type MuseProjectsPlugin from './main';
 import { FolderPathSuggest } from './folderSuggest';
 import {
@@ -24,7 +24,11 @@ import {
 } from './weekStart';
 import { normalizeLegacyTemplateNoticeRoots } from './legacyTemplateNotice';
 import { installBundledTemplates, replaceUnmodifiedTemplates } from './seedTemplates';
-import { normalizeStoredTemplateSeed, type TemplateSeedRecord } from './templateSeedPlan';
+import {
+	normalizeStoredTemplateSeed,
+	templatesPathCharacterNotice,
+	type TemplateSeedRecord,
+} from './templateSeedPlan';
 import { taskTodoEnabled } from './taskTodo';
 
 export interface MuseProjectsSettings {
@@ -35,6 +39,8 @@ export interface MuseProjectsSettings {
 	 * `scaffolds/document/<layout>/` are layouts.
 	 * The folder `default` is the vault default layout. Its `_org.md`, `_prj.md`, or `_doc.md` is the note template.
 	 * `scaffolds/task/` and `scaffolds/todo/` hold note templates.
+	 * `bases/` and `daily/` are installed in this folder.
+	 * The path cannot contain `[`, `]`, `#`, `^`, `|`, `"`, `'`, or `\`.
 	 */
 	projectTemplatesPath: string;
 	/**
@@ -146,19 +152,30 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Templates path')
 			.setDesc(
-				'Vault-relative template root. scaffolds/organization/, scaffolds/project/, and scaffolds/document/ hold layout folders; default is the vault default, and its _org.md, _prj.md, or _doc.md is the note. scaffolds/task/ and scaffolds/todo/ hold note templates. Type to autosuggest folders.',
+				'Vault-relative template root. scaffolds/organization/, scaffolds/project/, and scaffolds/document/ hold layout folders; default is the vault default, and its _org.md, _prj.md, or _doc.md is the note. scaffolds/task/ and scaffolds/todo/ hold note templates. bases/ and daily/ are installed in this folder. The path cannot contain [ ] # ^ | " \' or \\. Type to autosuggest folders.',
 			)
 			.addText((text) => {
 				text
 					.setPlaceholder('e.g. project-templates')
 					.setValue(this.plugin.settings.projectTemplatesPath)
 					.onChange(async (value) => {
-						this.plugin.settings.projectTemplatesPath = value.trim();
+						const path = value.trim();
+						const notice = templatesPathCharacterNotice(path);
+						if (notice) {
+							new Notice(notice);
+							return;
+						}
+						this.plugin.settings.projectTemplatesPath = path;
 						await this.plugin.saveSettings();
 					});
 				new FolderPathSuggest(this.app, text.inputEl, async (folder) => {
-					const path =
-						folder.path === '/' || folder.path === '' ? '' : folder.path;
+					const path = folder.path === '/' || folder.path === '' ? '' : folder.path;
+					const notice = templatesPathCharacterNotice(path);
+					if (notice) {
+						new Notice(notice);
+						text.setValue(this.plugin.settings.projectTemplatesPath);
+						return;
+					}
 					this.plugin.settings.projectTemplatesPath = path;
 					text.setValue(path);
 					await this.plugin.saveSettings();

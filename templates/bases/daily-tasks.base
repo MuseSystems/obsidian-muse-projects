@@ -1,0 +1,53 @@
+filters:
+  and:
+    - msprj_archetype == "task"
+    - '!file.inFolder("{{msprj_templates_path}}")'
+formulas:
+  orgGroup: if(msprj_tsk_org.isEmpty(), "(No org)", msprj_tsk_org)
+  projectGroup: if(msprj_tsk_project_code.isEmpty(), "(No project)", msprj_tsk_project_code)
+  isOpen: msprj_tsk_status != "done" && msprj_tsk_status != "cancelled"
+  isClockedIn: msprj_tsk_time_entries.isEmpty() != true && list(msprj_tsk_time_entries).filter(!value.end).length > 0
+properties:
+  formula.orgGroup:
+    displayName: Org
+  formula.projectGroup:
+    displayName: Project
+views:
+  - type: msprj-task-cards
+    name: Time
+    filters:
+      and:
+        - msprj_tsk_general_admin != true
+        - or:
+            - msprj_tsk_status == "active"
+            - formula.isClockedIn
+    groupBy:
+      property: formula.orgGroup
+      direction: ASC
+    order:
+      - msprj_tsk_code
+      - msprj_tsk_status
+      - msprj_tsk_due
+      - msprj_tsk_scheduled
+    sort:
+      - property: msprj_tsk_due
+        direction: ASC
+      - property: msprj_tsk_scheduled
+        direction: ASC
+      - property: msprj_tsk_code
+        direction: ASC
+  - type: msprj-task-cards
+    name: General Admin
+    filters:
+      and:
+        - msprj_tsk_general_admin == true
+        - formula.isOpen
+    groupBy:
+      property: formula.projectGroup
+      direction: ASC
+    order:
+      - msprj_tsk_code
+      - msprj_tsk_status
+    sort:
+      - property: msprj_tsk_code
+        direction: ASC
