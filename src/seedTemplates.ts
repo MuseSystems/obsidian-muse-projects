@@ -9,6 +9,7 @@ import {
 	templateSeedNotice,
 	templateSeedRecordsEqual,
 	normalizeVaultRelativePath,
+	templatesPathCharacterNotice,
 	type BundledTemplateFile,
 	type TemplateSeedRecord,
 	type TemplateSeedReport,
@@ -188,6 +189,12 @@ async function applyBundledTemplateSeed(host: TemplateSeedHost, options: SeedApp
 	if (!root) {
 		if (options.report === 'install') new Notice('Choose a templates folder inside the vault.');
 		if (options.report === 'update') new Notice('Choose a templates folder before updating templates.');
+		return;
+	}
+
+	const badPath = templatesPathCharacterNotice(host.settings.projectTemplatesPath);
+	if (badPath) {
+		new Notice(`${badPath} Template files were not installed.`);
 		return;
 	}
 

@@ -155,6 +155,7 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 				'Vault-relative template root. scaffolds/organization/, scaffolds/project/, and scaffolds/document/ hold layout folders; default is the vault default, and its _org.md, _prj.md, or _doc.md is the note. scaffolds/task/ and scaffolds/todo/ hold note templates. bases/ and daily/ are installed in this folder. The path cannot contain [ ] # ^ | " \' or \\. Type to autosuggest folders.',
 			)
 			.addText((text) => {
+				let rejected = false;
 				text
 					.setPlaceholder('e.g. project-templates')
 					.setValue(this.plugin.settings.projectTemplatesPath)
@@ -162,9 +163,11 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 						const path = value.trim();
 						const notice = templatesPathCharacterNotice(path);
 						if (notice) {
-							new Notice(notice);
+							if (!rejected) new Notice(notice);
+							rejected = true;
 							return;
 						}
+						rejected = false;
 						this.plugin.settings.projectTemplatesPath = path;
 						await this.plugin.saveSettings();
 					});

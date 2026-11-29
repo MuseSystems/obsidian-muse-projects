@@ -76,7 +76,7 @@ A base excludes the templates folder with this filter, quoted so the file stays 
 
 An embed names the base the same way: `![[{{msprj_templates_path}}/bases/daily-tasks.base#Time]]`.
 
-The templates path cannot contain `[`, `]`, `#`, `^`, `|`, `"`, `'`, or `\`. Those characters break a wikilink or the quoted filter. The install dialog and the templates path setting refuse them.
+The templates path cannot contain `[`, `]`, `#`, `^`, `|`, `"`, `'`, or `\`. Those characters break a wikilink or the quoted filter. The install dialog and the templates path setting refuse them. A stored path that contains one of them installs nothing and shows a notice on load.
 
 Renaming the templates folder in the file explorer does not rewrite the setting or the paths already written into installed bases. Pointing the setting at another folder installs the shipped files there. The previous folder is left as it is.
 
