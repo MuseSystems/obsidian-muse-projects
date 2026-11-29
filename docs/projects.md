@@ -65,4 +65,14 @@ The command opens the new note.
 
 A dangling link, a cycle, or a chain with no organization is left unchanged. The templates folder is skipped. A notice reports how many notes were rewritten and how many were left.
 
+## Landing views
+
+Each shipped project layout embeds views from `<templates path>/bases/project.base`. Tasks is under the Tasks heading. Sub-projects, Documents, and Open to-dos follow it.
+
+The list is this note's folder and its subfolders, without this note, and without the templates path. A parent project includes a nested project's notes. The task card shows the task code, which includes that project's code. Tasks is grouped by status. A note at the vault root lists the whole vault.
+
+Open tasks and Blocked are views on the base and are not embedded. Blocked includes a task or a to-do whose status is not `done` or `cancelled`, and whose status is `blocked` or which has an open blocker. The open-blocker rule is the one in [Daily note](daily.md).
+
+Notes already created do not gain these embeds. The built-in note does not embed them.
+
 Layouts: [Templates](templates.md). Tasks: [Tasks](tasks.md).

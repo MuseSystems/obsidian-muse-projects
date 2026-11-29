@@ -2,6 +2,7 @@ import { App, normalizePath, TFile, TFolder } from 'obsidian';
 import {
 	MSPRJ_ARCHETYPE,
 	MSPRJ_ARCHETYPE_DOCUMENT,
+	MSPRJ_DOC_LAYOUT,
 	MSPRJ_DOC_TODO_DIR,
 	MSPRJ_ID,
 	MSPRJ_OWNER,
@@ -27,6 +28,7 @@ import {
 	SkeletonPlaceError,
 	type PlacedSkeleton,
 } from './skeletons';
+import { storedDocumentLayout } from './skeletonPlan';
 import { normalizeNoteFilename, suggestFolderSlug } from './slug';
 import { createdTodoDir } from './todoContext';
 import { newObjectId } from './uuid';
@@ -89,12 +91,14 @@ export async function createDocumentNote(
 
 	const id = newObjectId();
 	const ownerLink = fields.owner ? `[[${fields.owner.path}]]` : '';
+	const layout = storedDocumentLayout(skeleton?.name);
 	const now = new Date();
 	const tokenFields = {
 		[MSPRJ_ARCHETYPE]: MSPRJ_ARCHETYPE_DOCUMENT,
 		[MSPRJ_ID]: id,
 		[MSPRJ_TITLE]: title,
 		[MSPRJ_OWNER]: ownerLink,
+		[MSPRJ_DOC_LAYOUT]: layout,
 	};
 	const destPath = skeletonDestinationPath(destination.path, folder);
 	let placed: PlacedSkeleton;
@@ -133,6 +137,7 @@ export async function createDocumentNote(
 			fm[MSPRJ_ID] = id;
 			fm[MSPRJ_TITLE] = title;
 			fm[MSPRJ_OWNER] = ownerLink || null;
+			fm[MSPRJ_DOC_LAYOUT] = layout;
 			fm[MSPRJ_DOC_TODO_DIR] = todoDir.kind === 'folder' ? todoDir.vaultPath : null;
 		});
 		await ensureNoteHeadingTitle(app, file, title);

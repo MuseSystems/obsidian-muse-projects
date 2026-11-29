@@ -5,6 +5,7 @@ import {
 	planSkeletonCopy,
 	selectableSkeletonNames,
 	skeletonTemplateNoteName,
+	storedDocumentLayout,
 	straySkeletonManagedNotes,
 } from '../src/skeletonPlan';
 
@@ -74,6 +75,16 @@ test('a named skeleton must exist, and an empty name is refused', () => {
 		(err: unknown) =>
 			err instanceof SkeletonChoiceError && err.message === 'Skeleton name is empty.',
 	);
+});
+
+test('a document stores the layout folder name, or default when the layout is empty', () => {
+	assert.equal(storedDocumentLayout('design'), 'design');
+	assert.equal(storedDocumentLayout('default'), 'default');
+	assert.equal(storedDocumentLayout(' design '), 'design');
+	assert.equal(storedDocumentLayout(null), 'default');
+	assert.equal(storedDocumentLayout(undefined), 'default');
+	assert.equal(storedDocumentLayout(''), 'default');
+	assert.equal(storedDocumentLayout('   '), 'default');
 });
 
 test('the layout note has a fixed name, and any other managed note is stray', () => {

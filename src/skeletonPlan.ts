@@ -16,6 +16,15 @@ export function skeletonTemplateNoteName(owner: SkeletonOwner): string {
 }
 
 /**
+ * Layout folder name stored on a new document.
+ * The empty layout has no folder and stores `default`.
+ */
+export function storedDocumentLayout(folderName: string | null | undefined): string {
+	const name = folderName?.trim() ?? '';
+	return name === '' ? 'default' : name;
+}
+
+/**
  * Managed-note paths that are not the layout's template note.
  * Paths are relative to the layout root. The template note is `_org.md`, `_prj.md`, or `_doc.md` at that root.
  */

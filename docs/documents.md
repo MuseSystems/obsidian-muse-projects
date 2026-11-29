@@ -16,6 +16,8 @@ The new folder is created inside the destination. A right-click uses the clicked
 
 `msprj_doc_todo_dir` is this document's to-do folder. An inner document uses its own value. See [To-dos](todos.md).
 
+`msprj_doc_layout` is the layout folder name. Vault default, including the empty layout, stores `default`. The property type is text. The built-in note stores it and does not embed a base.
+
 `msprj_id` is a UUID assigned by the plugin.
 
 Shipped layouts are `default`, `design`, `requirements`, `test-plan`, `guide`, `msa`, and `statement-of-work`. See [Templates](templates.md).
@@ -39,3 +41,23 @@ Each note stores `msprj_archetype`, `msprj_id`, `msprj_title`, and `msprj_owner`
 The context menu offers the whole set when a document is in scope: the clicked note is a document or a subordinate, or the nearest containing entity is a document. The clicked managed note is the owner. An ordinary note inside the document is owned by the document. A clicked folder inside the document is owned by the document, and the new file defaults to that folder.
 
 The command palette uses the active note and refuses when no document is in scope.
+
+## Landing views
+
+Each shipped layout embeds views from `<templates path>/bases/document.base`. One base serves every layout.
+
+| Layout | Views |
+|---|---|
+| `default` | Open to-dos |
+| `design` | Modules, Features, Glossary, Open to-dos |
+| `requirements` | Requirements, Questions, Glossary, Open to-dos |
+| `test-plan` | Test cases, Open to-dos |
+| `guide` | Glossary, Open to-dos |
+| `msa` | Contract terms, Open to-dos |
+| `statement-of-work` | Contract terms, Open to-dos |
+
+A view lists notes in this note's folder and its subfolders. A feature owned by a module in that folder is included. The note itself is left out. The templates path is left out. A document at the vault root lists the whole vault.
+
+Contents groups by archetype and is not embedded. Open to-dos is task cards for notes with `msprj_todo` whose status is not `done` or `cancelled`.
+
+Notes already created do not gain these embeds. The built-in note does not embed them.

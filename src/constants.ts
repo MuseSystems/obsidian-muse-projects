@@ -277,3 +277,9 @@ export const MSPRJ_TITLE = 'msprj_title';
  * An inner document uses its own value.
  */
 export const MSPRJ_DOC_TODO_DIR = 'msprj_doc_todo_dir';
+/**
+ * Layout folder name written by New Document.
+ * Vault default, including the empty layout, stores `default`.
+ * Organizations and projects do not store a layout.
+ */
+export const MSPRJ_DOC_LAYOUT = 'msprj_doc_layout';

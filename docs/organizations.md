@@ -44,4 +44,16 @@ The command opens the new note.
 
 A project under a child organization stores the child's code. That child's report counts the child's code. A parent report does not include a descendant organization's code.
 
+## Landing views
+
+`client` and `employer` embed views from `<templates path>/bases/organization.base` above the time-report blocks: Projects, Documents, Contacts and resources, and Open to-dos. `default` embeds Contacts and resources and Open to-dos.
+
+A view lists notes in this note's folder and its subfolders. It leaves out this note and notes under the templates path. A nested project's notes are included. An organization note at the vault root lists the whole vault.
+
+Projects is a table of name, code, status, and target end, grouped by status. Documents is a table of title and folder, grouped by `msprj_doc_layout`. Contacts and resources is a table of title and archetype. Open to-dos is task cards for notes with `msprj_todo` whose status is not `done` or `cancelled`.
+
+Child organizations is a view on the base and is not embedded. It lists organization notes in this folder. An organization whose owner is this note, and whose folder is elsewhere, is not listed.
+
+Notes already created do not gain these embeds. The built-in note does not embed them.
+
 Layouts: [Templates](templates.md). Reports: [Time](time.md).

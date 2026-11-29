@@ -1,0 +1,117 @@
+filters:
+  and:
+    - file.inFolder(this.file.folder)
+    - file.path != this.file.path
+    - '!file.inFolder("{{msprj_templates_path}}")'
+formulas:
+  projectLink: file.asLink(if(msprj_prj_name.isEmpty(), file.name, msprj_prj_name))
+  noteTitle: file.asLink(if(msprj_title.isEmpty(), file.name, msprj_title))
+  noteStatus: if(msprj_archetype == "todo", msprj_tdo_status, msprj_tsk_status)
+  noteCode: if(msprj_archetype == "todo", msprj_tdo_code, msprj_tsk_code)
+  isDependencyBlocked: if(msprj_archetype == "todo", msprj_tdo_blocked_by.isEmpty() != true && list(msprj_tdo_blocked_by).filter(file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")) != null && ((file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_archetype == "task" && file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_tsk_status != "done" && file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_tsk_status != "cancelled") || (file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_archetype == "todo" && file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_tdo_status != "done" && file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_tdo_status != "cancelled"))).isEmpty() != true, msprj_tsk_blocked_by.isEmpty() != true && list(msprj_tsk_blocked_by).filter(file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")) != null && ((file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_archetype == "task" && file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_tsk_status != "done" && file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_tsk_status != "cancelled") || (file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_archetype == "todo" && file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_tdo_status != "done" && file(value.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).properties.msprj_tdo_status != "cancelled"))).isEmpty() != true)
+properties:
+  formula.projectLink:
+    displayName: Project
+  formula.noteTitle:
+    displayName: Title
+  formula.noteCode:
+    displayName: Code
+  msprj_prj_code:
+    displayName: Code
+  msprj_prj_status:
+    displayName: Status
+  file.folder:
+    displayName: Folder
+views:
+  - type: msprj-task-cards
+    name: Tasks
+    filters:
+      and:
+        - msprj_archetype == "task"
+    groupBy:
+      property: msprj_tsk_status
+      direction: ASC
+    order:
+      - msprj_tsk_code
+      - msprj_tsk_project_code
+      - msprj_tsk_status
+    sort:
+      - property: msprj_tsk_status
+        direction: ASC
+      - property: msprj_tsk_code
+        direction: ASC
+  - type: msprj-task-cards
+    name: Open tasks
+    filters:
+      and:
+        - msprj_archetype == "task"
+        - msprj_tsk_status != "done"
+        - msprj_tsk_status != "cancelled"
+    order:
+      - msprj_tsk_code
+      - msprj_tsk_project_code
+      - msprj_tsk_status
+    sort:
+      - property: msprj_tsk_code
+        direction: ASC
+  - type: table
+    name: Sub-projects
+    filters:
+      and:
+        - msprj_archetype == "project"
+    order:
+      - formula.projectLink
+      - msprj_prj_code
+      - msprj_prj_status
+    sort:
+      - property: msprj_prj_code
+        direction: ASC
+  - type: table
+    name: Documents
+    filters:
+      and:
+        - msprj_archetype == "document"
+    groupBy:
+      property: msprj_doc_layout
+      direction: ASC
+    order:
+      - formula.noteTitle
+      - file.folder
+    sort:
+      - property: msprj_doc_layout
+        direction: ASC
+      - property: msprj_title
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: msprj-task-cards
+    name: Open to-dos
+    filters:
+      and:
+        - msprj_todo == true
+        - formula.noteStatus != "done"
+        - formula.noteStatus != "cancelled"
+    order:
+      - formula.noteCode
+      - formula.noteStatus
+    sort:
+      - property: formula.noteCode
+        direction: ASC
+  - type: msprj-task-cards
+    name: Blocked
+    filters:
+      and:
+        - or:
+            - msprj_archetype == "task"
+            - msprj_archetype == "todo"
+        - formula.noteStatus != "done"
+        - formula.noteStatus != "cancelled"
+        - or:
+            - formula.noteStatus == "blocked"
+            - formula.isDependencyBlocked
+    order:
+      - formula.noteCode
+      - formula.noteStatus
+    sort:
+      - property: formula.noteCode
+        direction: ASC

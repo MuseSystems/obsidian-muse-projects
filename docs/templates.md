@@ -48,6 +48,22 @@ The installed folder contains `README.md`, which lists the shipped layouts and t
 
 `bases/` holds bases that notes embed. `daily/daily.md` is the daily note template. See [Daily note](daily.md).
 
+`organization.base`, `project.base`, and `document.base` are the landing views. An embedded base resolves `this` to the embedding note. Each view lists notes in that note's folder and its subfolders. The note itself is left out. Notes under the templates path are left out. A note at the vault root lists the whole vault. A parent lists notes inside a nested child. Opened as its own file, `this` is the base, so the folder filter is the bases folder and the templates filter removes every row. In a sidebar, `this` is the active note.
+
+`client` and `employer` embed Projects, Documents, Contacts and resources, and Open to-dos above the time-report blocks. `default` embeds Contacts and resources and Open to-dos. Each project layout embeds Tasks under the Tasks heading, then Sub-projects, Documents, and Open to-dos. Document layouts embed the views in the table below. Notes already created do not gain these embeds. The built-in note, used when the layout folder is missing, does not embed them.
+
+| Layout | Embedded views |
+|---|---|
+| `default` | Open to-dos |
+| `design` | Modules, Features, Glossary, Open to-dos |
+| `requirements` | Requirements, Questions, Glossary, Open to-dos |
+| `test-plan` | Test cases, Open to-dos |
+| `guide` | Glossary, Open to-dos |
+| `msa` | Contract terms, Open to-dos |
+| `statement-of-work` | Contract terms, Open to-dos |
+
+The other views on those bases are not embedded: Child organizations, Contents, Open tasks, and Blocked. `msprj_doc_layout` is the document layout folder name. The Documents view groups by it. See [Documents](documents.md).
+
 `{{msprj_templates_path}}` is replaced with the templates path when a shipped file is installed. No other token is replaced at install. `{{date:...}}`, `{{title}}`, and create-time `{{msprj_*}}` tokens stay in the file.
 
 A base excludes the templates folder with this filter, quoted so the file stays valid YAML:

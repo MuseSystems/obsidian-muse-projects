@@ -33,4 +33,18 @@ msprj_prj_amount_budget:
 
 ## Tasks
 
+![[{{msprj_templates_path}}/bases/project.base#Tasks]]
+
+## Sub-projects
+
+![[{{msprj_templates_path}}/bases/project.base#Sub-projects]]
+
+## Documents
+
+![[{{msprj_templates_path}}/bases/project.base#Documents]]
+
+## Open to-dos
+
+![[{{msprj_templates_path}}/bases/project.base#Open to-dos]]
+
 ## Open questions

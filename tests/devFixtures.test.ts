@@ -196,7 +196,17 @@ test('fixtures cover the dev vault cases', () => {
 	const requirements = one(notes, 'msprj_title', 'Product requirements');
 	const design = one(notes, 'msprj_title', 'Product design');
 	assert.equal(requirements.frontmatter.msprj_archetype, 'document');
+	assert.equal(requirements.frontmatter.msprj_doc_layout, 'requirements');
 	assert.equal(design.frontmatter.msprj_archetype, 'document');
+	assert.equal(design.frontmatter.msprj_doc_layout, 'design');
+	assert.match(dev.body, /!\[\[Templates\/Muse Projects\/bases\/organization\.base#Projects\]\]/);
+	assert.match(dev.body, /!\[\[Templates\/Muse Projects\/bases\/organization\.base#Open to-dos\]\]/);
+	assert.match(app.body, /!\[\[Templates\/Muse Projects\/bases\/project\.base#Tasks\]\]/);
+	assert.match(slice.body, /!\[\[Templates\/Muse Projects\/bases\/project\.base#Sub-projects\]\]/);
+	assert.match(requirements.body, /!\[\[Templates\/Muse Projects\/bases\/document\.base#Requirements\]\]/);
+	assert.match(requirements.body, /!\[\[Templates\/Muse Projects\/bases\/document\.base#Questions\]\]/);
+	assert.match(design.body, /!\[\[Templates\/Muse Projects\/bases\/document\.base#Features\]\]/);
+	assert.match(design.body, /!\[\[Templates\/Muse Projects\/bases\/document\.base#Modules\]\]/);
 	assert.equal(ownerPath(requirements), dev.path);
 	assert.equal(ownerPath(one(notes, 'msprj_title', 'Sign in')), requirements.path);
 	assert.equal(ownerPath(one(notes, 'msprj_title', 'Which auth')), requirements.path);
@@ -313,6 +323,13 @@ function assertVault(vault: string): void {
 	const org = readFileSync(path.join(vault, 'dev-client', '_org-dev-dev-client.md'), 'utf8');
 	assert.match(org, /msprj_org_code: DEV/);
 	assert.match(org, /last-period/);
+	assert.match(org, /!\[\[Templates\/Muse Projects\/bases\/organization\.base#Projects\]\]/);
+	const requirements = readFileSync(
+		path.join(vault, 'dev-client', 'product-requirements', '_doc-product-requirements.md'),
+		'utf8',
+	);
+	assert.match(requirements, /msprj_doc_layout: requirements/);
+	assert.match(requirements, /!\[\[Templates\/Muse Projects\/bases\/document\.base#Requirements\]\]/);
 	const clock = readFileSync(
 		path.join(
 			vault,

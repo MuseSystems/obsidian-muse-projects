@@ -1,0 +1,110 @@
+filters:
+  and:
+    - file.inFolder(this.file.folder)
+    - file.path != this.file.path
+    - '!file.inFolder("{{msprj_templates_path}}")'
+formulas:
+  projectLink: file.asLink(if(msprj_prj_name.isEmpty(), file.name, msprj_prj_name))
+  orgName: file.asLink(if(msprj_org_name.isEmpty(), file.name, msprj_org_name))
+  noteTitle: file.asLink(if(msprj_title.isEmpty(), file.name, msprj_title))
+  noteStatus: if(msprj_archetype == "todo", msprj_tdo_status, msprj_tsk_status)
+  noteCode: if(msprj_archetype == "todo", msprj_tdo_code, msprj_tsk_code)
+properties:
+  formula.projectLink:
+    displayName: Project
+  formula.orgName:
+    displayName: Organization
+  formula.noteTitle:
+    displayName: Title
+  formula.noteCode:
+    displayName: Code
+  msprj_prj_code:
+    displayName: Code
+  msprj_prj_status:
+    displayName: Status
+  msprj_prj_target_end:
+    displayName: Target end
+  msprj_org_code:
+    displayName: Code
+  file.folder:
+    displayName: Folder
+  msprj_archetype:
+    displayName: Archetype
+views:
+  - type: table
+    name: Projects
+    filters:
+      and:
+        - msprj_archetype == "project"
+    groupBy:
+      property: msprj_prj_status
+      direction: ASC
+    order:
+      - formula.projectLink
+      - msprj_prj_code
+      - msprj_prj_status
+      - msprj_prj_target_end
+    sort:
+      - property: msprj_prj_status
+        direction: ASC
+      - property: msprj_prj_code
+        direction: ASC
+  - type: table
+    name: Child organizations
+    filters:
+      and:
+        - msprj_archetype == "organization"
+    order:
+      - formula.orgName
+      - msprj_org_code
+    sort:
+      - property: msprj_org_code
+        direction: ASC
+  - type: table
+    name: Documents
+    filters:
+      and:
+        - msprj_archetype == "document"
+    groupBy:
+      property: msprj_doc_layout
+      direction: ASC
+    order:
+      - formula.noteTitle
+      - file.folder
+    sort:
+      - property: msprj_doc_layout
+        direction: ASC
+      - property: msprj_title
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Contacts and resources
+    filters:
+      and:
+        - or:
+            - msprj_archetype == "contact"
+            - msprj_archetype == "resource"
+    order:
+      - formula.noteTitle
+      - msprj_archetype
+    sort:
+      - property: msprj_archetype
+        direction: ASC
+      - property: msprj_title
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: msprj-task-cards
+    name: Open to-dos
+    filters:
+      and:
+        - msprj_todo == true
+        - formula.noteStatus != "done"
+        - formula.noteStatus != "cancelled"
+    order:
+      - formula.noteCode
+      - formula.noteStatus
+    sort:
+      - property: formula.noteCode
+        direction: ASC

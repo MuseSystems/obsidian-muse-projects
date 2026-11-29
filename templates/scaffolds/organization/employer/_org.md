@@ -19,6 +19,22 @@ msprj_org_todo_dir: todos
 
 ## Terms
 
+## Projects
+
+![[{{msprj_templates_path}}/bases/organization.base#Projects]]
+
+## Documents
+
+![[{{msprj_templates_path}}/bases/organization.base#Documents]]
+
+## Contacts and resources
+
+![[{{msprj_templates_path}}/bases/organization.base#Contacts and resources]]
+
+## Open to-dos
+
+![[{{msprj_templates_path}}/bases/organization.base#Open to-dos]]
+
 ## Current work
 
 ```msprj-time-report

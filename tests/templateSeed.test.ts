@@ -28,6 +28,9 @@ const REQUIRED_TEMPLATES = [
 	'bases/active-projects.base',
 	'bases/daily-tasks.base',
 	'bases/daily-todos.base',
+	'bases/document.base',
+	'bases/organization.base',
+	'bases/project.base',
 	'daily/daily.md',
 	'scaffolds/contact/default.md',
 	'scaffolds/contract-term/default.md',
@@ -514,6 +517,123 @@ test('the old-folder notice waits until scaffolds exists and an old folder is pr
 		normalizeLegacyTemplateNoticeRoots([' Templates/A/ ', 'Templates/A', '', 1, null]),
 		['Templates/A'],
 	);
+});
+
+test('landing bases list the embedding note folder and layouts embed them', () => {
+	const root = 'Templates/Muse Projects';
+	const expected: Record<string, string[]> = {
+		'bases/organization.base': [
+			'Projects',
+			'Child organizations',
+			'Documents',
+			'Contacts and resources',
+			'Open to-dos',
+		],
+		'bases/project.base': [
+			'Tasks',
+			'Open tasks',
+			'Sub-projects',
+			'Documents',
+			'Open to-dos',
+			'Blocked',
+		],
+		'bases/document.base': [
+			'Contents',
+			'Features',
+			'Modules',
+			'Requirements',
+			'Questions',
+			'Test cases',
+			'Contract terms',
+			'Glossary',
+			'Open to-dos',
+		],
+	};
+	for (const [rel, views] of Object.entries(expected)) {
+		const base = BUNDLED_TEMPLATES.find((file) => file.path === rel);
+		assert.equal(base?.content.includes('file.inFolder(this.file.folder)'), true, rel);
+		assert.equal(base?.content.includes('file.path != this.file.path'), true, rel);
+		assert.equal(base?.content.includes('- \'!file.inFolder("{{msprj_templates_path}}")\''), true, rel);
+		const rendered = renderInstallTokens(base?.content ?? '', root);
+		const parsed = parse(rendered) as {
+			filters?: { and?: unknown[] };
+			views?: { name?: string }[];
+		};
+		assert.equal(parsed.filters?.and?.includes('file.inFolder(this.file.folder)'), true, rel);
+		assert.equal(parsed.filters?.and?.includes('file.path != this.file.path'), true, rel);
+		assert.equal(parsed.filters?.and?.includes(`!file.inFolder("${root}")`), true, rel);
+		assert.equal(rendered.includes('{{msprj_templates_path}}'), false, rel);
+		assert.deepEqual(
+			parsed.views?.map((view) => view.name),
+			views,
+			rel,
+		);
+	}
+
+	const embeds: Record<string, string[]> = {
+		'scaffolds/organization/client/_org.md': [
+			'organization.base#Projects',
+			'organization.base#Documents',
+			'organization.base#Contacts and resources',
+			'organization.base#Open to-dos',
+		],
+		'scaffolds/organization/employer/_org.md': [
+			'organization.base#Projects',
+			'organization.base#Open to-dos',
+		],
+		'scaffolds/organization/default/_org.md': [
+			'organization.base#Contacts and resources',
+			'organization.base#Open to-dos',
+		],
+		'scaffolds/project/default/_prj.md': [
+			'project.base#Tasks',
+			'project.base#Sub-projects',
+			'project.base#Documents',
+			'project.base#Open to-dos',
+		],
+		'scaffolds/project/software/_prj.md': ['project.base#Tasks'],
+		'scaffolds/document/default/_doc.md': ['document.base#Open to-dos'],
+		'scaffolds/document/design/_doc.md': [
+			'document.base#Modules',
+			'document.base#Features',
+			'document.base#Glossary',
+			'document.base#Open to-dos',
+		],
+		'scaffolds/document/requirements/_doc.md': [
+			'document.base#Requirements',
+			'document.base#Questions',
+			'document.base#Glossary',
+			'document.base#Open to-dos',
+		],
+		'scaffolds/document/test-plan/_doc.md': ['document.base#Test cases', 'document.base#Open to-dos'],
+		'scaffolds/document/guide/_doc.md': ['document.base#Glossary', 'document.base#Open to-dos'],
+		'scaffolds/document/msa/_doc.md': ['document.base#Contract terms', 'document.base#Open to-dos'],
+		'scaffolds/document/statement-of-work/_doc.md': [
+			'document.base#Contract terms',
+			'document.base#Open to-dos',
+		],
+	};
+	for (const [rel, fragments] of Object.entries(embeds)) {
+		const file = BUNDLED_TEMPLATES.find((entry) => entry.path === rel);
+		assert.equal(file?.content.includes('msprj_doc_layout') === rel.includes('/document/'), true, rel);
+		for (const fragment of fragments) {
+			assert.equal(
+				file?.content.includes(`![[{{msprj_templates_path}}/bases/${fragment}]]`),
+				true,
+				`${rel} ${fragment}`,
+			);
+		}
+	}
+	const orgDefault = BUNDLED_TEMPLATES.find(
+		(file) => file.path === 'scaffolds/organization/default/_org.md',
+	);
+	assert.equal(orgDefault?.content.includes('organization.base#Projects'), false);
+	const client = BUNDLED_TEMPLATES.find(
+		(file) => file.path === 'scaffolds/organization/client/_org.md',
+	);
+	const projectsAt = client?.content.indexOf('organization.base#Projects') ?? -1;
+	const reportAt = client?.content.indexOf('msprj-time-report') ?? -1;
+	assert.equal(projectsAt >= 0 && reportAt > projectsAt, true);
 });
 
 function readTemplates(dir: string, prefix = ''): { path: string; content: string }[] {

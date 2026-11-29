@@ -20,3 +20,11 @@ msprj_org_todo_dir: todos
 ## Why they matter
 
 ## Open questions
+
+## Contacts and resources
+
+![[{{msprj_templates_path}}/bases/organization.base#Contacts and resources]]
+
+## Open to-dos
+
+![[{{msprj_templates_path}}/bases/organization.base#Open to-dos]]

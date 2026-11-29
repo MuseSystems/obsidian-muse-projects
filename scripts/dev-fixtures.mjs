@@ -393,7 +393,29 @@ function projectNote(filePath, fields) {
 			msprj_prj_hours_budget: null,
 			msprj_prj_amount_budget: null,
 		},
-		lines([`# ${fields.name}`, '', '## Outcome', '', '## Tasks', '', '## Open questions']),
+		lines([
+			`# ${fields.name}`,
+			'',
+			'## Outcome',
+			'',
+			'## Tasks',
+			'',
+			baseEmbed('project.base', 'Tasks'),
+			'',
+			'## Sub-projects',
+			'',
+			baseEmbed('project.base', 'Sub-projects'),
+			'',
+			'## Documents',
+			'',
+			baseEmbed('project.base', 'Documents'),
+			'',
+			'## Open to-dos',
+			'',
+			baseEmbed('project.base', 'Open to-dos'),
+			'',
+			'## Open questions',
+		]),
 	);
 }
 
@@ -467,9 +489,23 @@ function documentNote(filePath, title, owner, folder, layout) {
 					'',
 					'## Requirements',
 					'',
+					baseEmbed('document.base', 'Requirements'),
+					'',
 					'## Out of scope',
 					'',
 					'## Open questions',
+					'',
+					'## Questions',
+					'',
+					baseEmbed('document.base', 'Questions'),
+					'',
+					'## Glossary',
+					'',
+					baseEmbed('document.base', 'Glossary'),
+					'',
+					'## Open to-dos',
+					'',
+					baseEmbed('document.base', 'Open to-dos'),
 				])
 			: lines([
 					`# ${title}`,
@@ -481,6 +517,22 @@ function documentNote(filePath, title, owner, folder, layout) {
 					'## Decisions',
 					'',
 					'## Open questions',
+					'',
+					'## Modules',
+					'',
+					baseEmbed('document.base', 'Modules'),
+					'',
+					'## Features',
+					'',
+					baseEmbed('document.base', 'Features'),
+					'',
+					'## Glossary',
+					'',
+					baseEmbed('document.base', 'Glossary'),
+					'',
+					'## Open to-dos',
+					'',
+					baseEmbed('document.base', 'Open to-dos'),
 				]);
 	return note(
 		filePath,
@@ -489,6 +541,7 @@ function documentNote(filePath, title, owner, folder, layout) {
 			msprj_id: randomUUID(),
 			msprj_title: title,
 			msprj_owner: link(owner),
+			msprj_doc_layout: layout,
 			msprj_doc_todo_dir: `${folder}/todos`,
 		},
 		body,
@@ -547,6 +600,22 @@ function orgBody(code, name) {
 		'## Commercial',
 		'',
 		'## People',
+		'',
+		'## Projects',
+		'',
+		baseEmbed('organization.base', 'Projects'),
+		'',
+		'## Documents',
+		'',
+		baseEmbed('organization.base', 'Documents'),
+		'',
+		'## Contacts and resources',
+		'',
+		baseEmbed('organization.base', 'Contacts and resources'),
+		'',
+		'## Open to-dos',
+		'',
+		baseEmbed('organization.base', 'Open to-dos'),
 		'',
 		'## Current work',
 		'',
@@ -607,6 +676,15 @@ function slug(text) {
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/-+/g, '-')
 		.replace(/^-|-$/g, '');
+}
+
+/**
+ * Embed a shipped base view at the dev vault's templates path.
+ * @param {string} file
+ * @param {string} view
+ */
+function baseEmbed(file, view) {
+	return `![[${DEV_TEMPLATES_PATH}/bases/${file}#${view}]]`;
 }
 
 /** @param {string} target */
