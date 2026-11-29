@@ -65,3 +65,5 @@ The first time the plugin sees a to-do, it records the status and does not inven
 The card shows the status mark, the code and title, and scheduled and due when those dates are set. It has no billable pill. A wikilink to a to-do uses the same mark and label. Status clicks follow the task control. See [Tasks](tasks.md).
 
 Active, Blocked, Backlog, and Completed Today include to-dos. The rules are in [Tasks](tasks.md). Those lists are not grouped.
+
+The vault list in [Tasks](tasks.md) includes every to-do, and every task whether or not `msprj_todo` is on.

@@ -75,4 +75,10 @@ Open tasks and Blocked are views on the base and are not embedded. Blocked inclu
 
 Notes already created do not gain these embeds. The built-in note does not embed them.
 
+## Vault list
+
+`bases/projects.base` is opened as its own file. Layouts do not embed it. It lists every project outside the templates path, including a sub-project and a general-admin project. The filter does not use the embedding note.
+
+The table groups by `msprj_prj_status`. Bases groups by one property. Within a status, rows are ordered by `msprj_prj_org`, then by code. A sub-project uses the organization code copied onto it.
+
 Layouts: [Templates](templates.md). Tasks: [Tasks](tasks.md).

@@ -88,7 +88,7 @@ Commands are in the command palette. The same creates are on a file-explorer fol
 
 The daily note is a core Daily Notes template at `<templates path>/daily/daily`. Enable Bases and Daily notes. See [Daily note](docs/daily.md).
 
-Organization, project, and document layouts embed bases from `<templates path>/bases/`. A view lists that note's folder. Notes already created do not gain the embeds. See [Templates](docs/templates.md).
+Organization, project, and document layouts embed bases from `<templates path>/bases/`. A view lists that note's folder. Notes already created do not gain the embeds. `tasks.base` and `projects.base` are opened as files and list the vault. See [Templates](docs/templates.md).
 
 Notes are recognized by the frontmatter field `msprj_archetype`, not by the file name.
 

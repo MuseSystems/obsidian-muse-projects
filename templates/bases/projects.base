@@ -1,0 +1,38 @@
+filters:
+  and:
+    - msprj_archetype == "project"
+    - '!file.inFolder("{{msprj_templates_path}}")'
+formulas:
+  projectLink: file.asLink(if(msprj_prj_name.isEmpty(), file.name, msprj_prj_name))
+properties:
+  formula.projectLink:
+    displayName: Project
+  msprj_prj_code:
+    displayName: Code
+  msprj_prj_org:
+    displayName: Organization
+  msprj_prj_status:
+    displayName: Status
+  msprj_prj_target_end:
+    displayName: Target end
+views:
+  - type: table
+    name: All projects
+    groupBy:
+      property: msprj_prj_status
+      direction: ASC
+    order:
+      - formula.projectLink
+      - msprj_prj_code
+      - msprj_prj_org
+      - msprj_prj_status
+      - msprj_prj_target_end
+    sort:
+      - property: msprj_prj_org
+        direction: ASC
+      - property: msprj_prj_code
+        direction: ASC
+      - property: msprj_prj_name
+        direction: ASC
+      - property: file.name
+        direction: ASC

@@ -37,3 +37,5 @@ An open blocker is a `msprj_tsk_blocked_by` or `msprj_tdo_blocked_by` entry that
 A task with `msprj_todo` on and status `active` is on Time and on Active. To-do rows read `msprj_tdo_*` on a to-do and `msprj_tsk_*` on a flagged task. Tasks on a child project stay on these lists.
 
 Completed Today reads the embedding note's `date`. An empty date uses today.
+
+`bases/tasks.base` is a separate vault-wide list. Its Today view matches the calendar day. See [Tasks](tasks.md).

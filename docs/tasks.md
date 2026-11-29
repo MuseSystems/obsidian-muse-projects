@@ -72,3 +72,22 @@ A snippet can restyle the control. The control sets `data-status` to the stored 
 ## Daily lists
 
 The daily note, its setup, and the list rules are in [Daily note](daily.md).
+
+## Vault list
+
+`bases/tasks.base` is opened as its own file. Layouts do not embed it. It lists every task and every to-do outside the templates path. A task with `msprj_todo` off is included. The filter does not use the embedding note, so an embed lists the same rows.
+
+The card reads `msprj_tsk_*` on a task and `msprj_tdo_*` on a to-do. Scheduled and due are checked separately. A note with one of those dates before today and the other today is on Overdue and on Today.
+
+| View | Rule |
+|---|---|
+| Today | Status not `done` or `cancelled`. Scheduled or due is today. |
+| Overdue | Status not `done` or `cancelled`. Scheduled or due is before today. |
+| This week | Status not `done` or `cancelled`. Scheduled or due is today through seven days later. |
+| Unscheduled | Status not `done` or `cancelled`. Scheduled and due are both empty. |
+| Not blocked | Status not `done`, `cancelled`, or `blocked`, and no open blocker. |
+| All open | Status not `done` or `cancelled`. |
+
+This week runs from today through seven days later. A note can be on more than one view.
+
+Not blocked uses the open-blocker rule in [Daily note](daily.md).

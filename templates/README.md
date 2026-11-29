@@ -18,7 +18,7 @@ scaffolds/
   glossary-entry/              glossary entry note templates
   contact/                     contact note templates
   resource/                    resource note templates
-bases/                         bases embedded by notes
+bases/                         daily bases, landing bases, and vault lists
 daily/                         daily note template
 ```
 
@@ -43,3 +43,5 @@ Markdown in a layout receives the same tokens as the new note. `{{title}}` on th
 `bases/organization.base`, `bases/project.base`, and `bases/document.base` are embedded from the layout notes. A view lists files in the embedding note's folder and its subfolders. It leaves out that note and files under this templates folder. A note at the vault root lists the whole vault. Notes already in the vault do not gain these embeds. The built-in note, used when the layout folder is missing, does not embed them.
 
 `client` and `employer` embed Projects, Documents, Contacts and resources, and Open to-dos above the time-report blocks. `default` embeds Contacts and resources and Open to-dos. Each project layout embeds Tasks under the Tasks heading, then Sub-projects, Documents, and Open to-dos. Document layouts embed: `default` Open to-dos; `design` Modules, Features, Glossary, and Open to-dos; `requirements` Requirements, Questions, Glossary, and Open to-dos; `test-plan` Test cases and Open to-dos; `guide` Glossary and Open to-dos; `msa` and `statement-of-work` Contract terms and Open to-dos. New Document stores the layout folder name on `msprj_doc_layout`, or `default`.
+
+`bases/tasks.base` and `bases/projects.base` are not embedded. Open the file. `tasks.base` lists every task and every to-do outside this folder. The views are Today, Overdue, This week, Unscheduled, Not blocked, and All open. Today is a scheduled or due date of today. Overdue is before today. This week is today through seven days later. Unscheduled means both dates are empty. Not blocked leaves out status `blocked` and an open blocker. All open leaves out `done` and `cancelled`. A task is included with `msprj_todo` off. A note can be on more than one view. `projects.base` lists every project, grouped by status. Within a status the rows run by organization code, then project code. A sub-project is included.

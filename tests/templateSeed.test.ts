@@ -31,6 +31,8 @@ const REQUIRED_TEMPLATES = [
 	'bases/document.base',
 	'bases/organization.base',
 	'bases/project.base',
+	'bases/projects.base',
+	'bases/tasks.base',
 	'daily/daily.md',
 	'scaffolds/contact/default.md',
 	'scaffolds/contract-term/default.md',
@@ -634,6 +636,78 @@ test('landing bases list the embedding note folder and layouts embed them', () =
 	const projectsAt = client?.content.indexOf('organization.base#Projects') ?? -1;
 	const reportAt = client?.content.indexOf('msprj-time-report') ?? -1;
 	assert.equal(projectsAt >= 0 && reportAt > projectsAt, true);
+});
+
+test('catalog bases list the vault and are not embedded', () => {
+	const root = 'Templates/Muse Projects';
+	const tasks = BUNDLED_TEMPLATES.find((file) => file.path === 'bases/tasks.base');
+	const projects = BUNDLED_TEMPLATES.find((file) => file.path === 'bases/projects.base');
+	const landing = BUNDLED_TEMPLATES.find((file) => file.path === 'bases/project.base');
+	assert.equal(tasks?.content.includes('this.'), false);
+	assert.equal(projects?.content.includes('this.'), false);
+	assert.equal(tasks?.content.includes('(today() + "7 days")'), true);
+	assert.equal(tasks?.content.includes('formula.noteStatus != "blocked"'), true);
+	const readme = BUNDLED_TEMPLATES.find((file) => file.path === 'README.md');
+	assert.equal(readme?.content.includes('bases/tasks.base'), true);
+	assert.equal(readme?.content.includes('bases/projects.base'), true);
+	for (const file of BUNDLED_TEMPLATES) {
+		if (!file.path.startsWith('scaffolds/') && file.path !== 'daily/daily.md') continue;
+		assert.equal(file.content.includes('bases/tasks.base'), false, file.path);
+		assert.equal(file.content.includes('bases/projects.base'), false, file.path);
+	}
+
+	const tasksParsed = parse(renderInstallTokens(tasks?.content ?? '', root)) as {
+		filters?: { and?: unknown[] };
+		formulas?: Record<string, string>;
+		views?: { name?: string; type?: string }[];
+	};
+	const landingParsed = parse(landing?.content ?? '') as {
+		formulas?: Record<string, string>;
+	};
+	assert.equal(
+		tasksParsed.formulas?.isDependencyBlocked,
+		landingParsed.formulas?.isDependencyBlocked,
+	);
+	assert.deepEqual(
+		tasksParsed.views?.map((view) => view.name),
+		['Today', 'Overdue', 'This week', 'Unscheduled', 'Not blocked', 'All open'],
+	);
+	assert.equal(
+		tasksParsed.views?.every((view) => view.type === 'msprj-task-cards'),
+		true,
+	);
+	const taskOr = (tasksParsed.filters?.and ?? []).find(
+		(entry): entry is { or: unknown } =>
+			typeof entry === 'object' && entry !== null && 'or' in entry,
+	);
+	assert.deepEqual(taskOr?.or, ['msprj_archetype == "task"', 'msprj_archetype == "todo"']);
+	assert.equal(
+		tasksParsed.filters?.and?.includes(`!file.inFolder("${root}")`),
+		true,
+	);
+	assert.equal((tasks?.content ?? '').includes('{{msprj_templates_path}}'), true);
+	assert.equal(renderInstallTokens(tasks?.content ?? '', root).includes('{{msprj_templates_path}}'), false);
+
+	const projectsParsed = parse(renderInstallTokens(projects?.content ?? '', root)) as {
+		filters?: { and?: unknown[] };
+		views?: {
+			name?: string;
+			type?: string;
+			groupBy?: { property?: string; direction?: string };
+			sort?: { property?: string; direction?: string }[];
+		}[];
+	};
+	assert.equal(projectsParsed.filters?.and?.includes('msprj_archetype == "project"'), true);
+	assert.equal(projectsParsed.filters?.and?.includes(`!file.inFolder("${root}")`), true);
+	assert.equal(projectsParsed.views?.length, 1);
+	assert.equal(projectsParsed.views?.[0]?.name, 'All projects');
+	assert.equal(projectsParsed.views?.[0]?.type, 'table');
+	assert.deepEqual(projectsParsed.views?.[0]?.groupBy, {
+		property: 'msprj_prj_status',
+		direction: 'ASC',
+	});
+	assert.equal(projectsParsed.views?.[0]?.sort?.[0]?.property, 'msprj_prj_org');
+	assert.equal(projectsParsed.views?.[0]?.sort?.[1]?.property, 'msprj_prj_code');
 });
 
 function readTemplates(dir: string, prefix = ''): { path: string; content: string }[] {

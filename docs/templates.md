@@ -46,7 +46,7 @@ The installed folder contains `README.md`, which lists the shipped layouts and t
 
 ## Bases and the daily note
 
-`bases/` holds bases that notes embed. `daily/daily.md` is the daily note template. See [Daily note](daily.md).
+`bases/` holds the bases. Notes embed the daily bases and the landing bases. `tasks.base` and `projects.base` are opened as their own files. `daily/daily.md` is the daily note template. See [Daily note](daily.md), [Tasks](tasks.md), and [Projects](projects.md).
 
 `organization.base`, `project.base`, and `document.base` are the landing views. An embedded base resolves `this` to the embedding note. Each view lists notes in that note's folder and its subfolders. The note itself is left out. Notes under the templates path are left out. A note at the vault root lists the whole vault. A parent lists notes inside a nested child. Opened as its own file, `this` is the base, so the folder filter is the bases folder and the templates filter removes every row. In a sidebar, `this` is the active note.
 
@@ -63,6 +63,8 @@ The installed folder contains `README.md`, which lists the shipped layouts and t
 | `statement-of-work` | Contract terms, Open to-dos |
 
 The other views on those bases are not embedded: Child organizations, Contents, Open tasks, and Blocked. `msprj_doc_layout` is the document layout folder name. The Documents view groups by it. See [Documents](documents.md).
+
+`tasks.base` lists every task and every to-do outside the templates path. The views are Today, Overdue, This week, Unscheduled, Not blocked, and All open. `projects.base` lists every project in one table, grouped by status and ordered by organization within a status. Neither file is embedded by a layout. The rules are in [Tasks](tasks.md) and [Projects](projects.md).
 
 `{{msprj_templates_path}}` is replaced with the templates path when a shipped file is installed. No other token is replaced at install. `{{date:...}}`, `{{title}}`, and create-time `{{msprj_*}}` tokens stay in the file.
 
