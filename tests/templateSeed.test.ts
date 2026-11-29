@@ -710,6 +710,24 @@ test('catalog bases list the vault and are not embedded', () => {
 	assert.equal(projectsParsed.views?.[0]?.sort?.[1]?.property, 'msprj_prj_code');
 });
 
+test('every base that defines isDependencyBlocked uses the same formula', () => {
+	const formulas = new Map<string, string>();
+	for (const file of BUNDLED_TEMPLATES) {
+		if (!file.path.endsWith('.base')) continue;
+		const parsed = parse(renderInstallTokens(file.content, 'Templates')) as {
+			formulas?: Record<string, unknown>;
+		};
+		const formula = parsed.formulas?.isDependencyBlocked;
+		if (typeof formula === 'string') formulas.set(file.path, formula);
+	}
+	assert.deepEqual([...formulas.keys()].sort(), [
+		'bases/daily-todos.base',
+		'bases/project.base',
+		'bases/tasks.base',
+	]);
+	assert.equal(new Set(formulas.values()).size, 1);
+});
+
 function readTemplates(dir: string, prefix = ''): { path: string; content: string }[] {
 	const files: { path: string; content: string }[] = [];
 	for (const name of readdirSync(dir)) {
