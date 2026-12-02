@@ -36,10 +36,13 @@ const REQUIRED_TEMPLATES = [
 	'daily/daily.md',
 	'scaffolds/contact/default.md',
 	'scaffolds/contract-term/default.md',
+	'scaffolds/decision/default.md',
 	'scaffolds/document/default/_doc.md',
+	'scaffolds/document/default/decisions/decisions.md',
 	'scaffolds/document/default/notes/notes.md',
 	'scaffolds/document/default/todos/.gitkeep',
 	'scaffolds/document/design/_doc.md',
+	'scaffolds/document/design/decisions/decisions.md',
 	'scaffolds/document/design/features/features.md',
 	'scaffolds/document/design/glossary/glossary.md',
 	'scaffolds/document/design/modules/modules.md',
@@ -47,26 +50,31 @@ const REQUIRED_TEMPLATES = [
 	'scaffolds/document/design/todos/.gitkeep',
 	'scaffolds/document/guide/_doc.md',
 	'scaffolds/document/guide/chapters/chapters.md',
+	'scaffolds/document/guide/decisions/decisions.md',
 	'scaffolds/document/guide/glossary/glossary.md',
 	'scaffolds/document/guide/notes/notes.md',
 	'scaffolds/document/guide/todos/.gitkeep',
 	'scaffolds/document/msa/_doc.md',
+	'scaffolds/document/msa/decisions/decisions.md',
 	'scaffolds/document/msa/notes/notes.md',
 	'scaffolds/document/msa/schedules/schedules.md',
 	'scaffolds/document/msa/terms/terms.md',
 	'scaffolds/document/msa/todos/.gitkeep',
 	'scaffolds/document/requirements/_doc.md',
+	'scaffolds/document/requirements/decisions/decisions.md',
 	'scaffolds/document/requirements/glossary/glossary.md',
 	'scaffolds/document/requirements/notes/notes.md',
 	'scaffolds/document/requirements/questions/questions.md',
 	'scaffolds/document/requirements/requirements/requirements.md',
 	'scaffolds/document/requirements/todos/.gitkeep',
 	'scaffolds/document/statement-of-work/_doc.md',
+	'scaffolds/document/statement-of-work/decisions/decisions.md',
 	'scaffolds/document/statement-of-work/notes/notes.md',
 	'scaffolds/document/statement-of-work/terms/terms.md',
 	'scaffolds/document/statement-of-work/todos/.gitkeep',
 	'scaffolds/document/test-plan/_doc.md',
 	'scaffolds/document/test-plan/cases/cases.md',
+	'scaffolds/document/test-plan/decisions/decisions.md',
 	'scaffolds/document/test-plan/notes/notes.md',
 	'scaffolds/document/test-plan/todos/.gitkeep',
 	'scaffolds/feature/default.md',
@@ -451,12 +459,15 @@ test('bundled templates match templates/ and include the starting set', () => {
 		assert.equal(rendered.includes('{{msprj_templates_path}}'), false, rel);
 	}
 	const daily = BUNDLED_TEMPLATES.find((file) => file.path === 'daily/daily.md');
-	assert.equal(daily?.content.includes('date: {{date:YYYY-MM-DD}}'), true);
+	assert.equal(daily?.content.includes('date: "{{date:YYYY-MM-DD}}"'), true);
 	assert.equal(daily?.content.includes('![[{{msprj_templates_path}}/bases/daily-tasks.base#Time]]'), true);
 	const installed = renderInstallTokens(daily?.content ?? '', root);
 	assert.equal(installed.includes(`![[${root}/bases/daily-tasks.base#Time]]`), true);
-	assert.equal(installed.includes('date: {{date:YYYY-MM-DD}}'), true);
+	assert.equal(installed.includes('date: "{{date:YYYY-MM-DD}}"'), true);
 	assert.equal(installed.includes('{{msprj_templates_path}}'), false);
+	const taskTemplate = BUNDLED_TEMPLATES.find((file) => file.path === 'scaffolds/task/default.md');
+	assert.equal(taskTemplate?.content.includes('msprj_tsk_billable: "{{msprj_tsk_billable}}"'), true);
+	assert.equal(taskTemplate?.content.includes('\nmsprj_tsk_billable: {{'), false);
 	const dailyRecord = plan({
 		bundled: [{ path: 'daily/daily.md', content: installed }],
 	}).files['daily/daily.md'];
@@ -548,6 +559,7 @@ test('landing bases list the embedding note folder and layouts embed them', () =
 			'Test cases',
 			'Contract terms',
 			'Glossary',
+			'Decisions',
 			'Open to-dos',
 		],
 	};
@@ -594,24 +606,42 @@ test('landing bases list the embedding note folder and layouts embed them', () =
 			'project.base#Open to-dos',
 		],
 		'scaffolds/project/software/_prj.md': ['project.base#Tasks'],
-		'scaffolds/document/default/_doc.md': ['document.base#Open to-dos'],
+		'scaffolds/document/default/_doc.md': [
+			'document.base#Decisions',
+			'document.base#Open to-dos',
+		],
 		'scaffolds/document/design/_doc.md': [
 			'document.base#Modules',
 			'document.base#Features',
 			'document.base#Glossary',
+			'document.base#Decisions',
 			'document.base#Open to-dos',
 		],
 		'scaffolds/document/requirements/_doc.md': [
 			'document.base#Requirements',
 			'document.base#Questions',
 			'document.base#Glossary',
+			'document.base#Decisions',
 			'document.base#Open to-dos',
 		],
-		'scaffolds/document/test-plan/_doc.md': ['document.base#Test cases', 'document.base#Open to-dos'],
-		'scaffolds/document/guide/_doc.md': ['document.base#Glossary', 'document.base#Open to-dos'],
-		'scaffolds/document/msa/_doc.md': ['document.base#Contract terms', 'document.base#Open to-dos'],
+		'scaffolds/document/test-plan/_doc.md': [
+			'document.base#Test cases',
+			'document.base#Decisions',
+			'document.base#Open to-dos',
+		],
+		'scaffolds/document/guide/_doc.md': [
+			'document.base#Glossary',
+			'document.base#Decisions',
+			'document.base#Open to-dos',
+		],
+		'scaffolds/document/msa/_doc.md': [
+			'document.base#Contract terms',
+			'document.base#Decisions',
+			'document.base#Open to-dos',
+		],
 		'scaffolds/document/statement-of-work/_doc.md': [
 			'document.base#Contract terms',
+			'document.base#Decisions',
 			'document.base#Open to-dos',
 		],
 	};

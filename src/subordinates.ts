@@ -17,6 +17,7 @@ export const SUBORDINATES: readonly SubordinateKind[] = [
 	{ id: 'question', label: 'Question', icon: 'lucide-circle-help' },
 	{ id: 'contract-term', label: 'Contract Term', icon: 'lucide-scale' },
 	{ id: 'glossary-entry', label: 'Glossary Entry', icon: 'lucide-book-open' },
+	{ id: 'decision', label: 'Decision', icon: 'lucide-gavel' },
 ];
 
 export function subordinateKind(id: SubordinateArchetypeId): SubordinateKind {

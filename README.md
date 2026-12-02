@@ -75,16 +75,17 @@ Commands are in the command palette. The same creates are on a file-explorer fol
 | **New Project** | Create a project folder and note. Requires an organization code. A folder click sets the destination. An organization click fills the code. A project click creates a sub-project inside that project. |
 | **New Task** | Create a task in a project folder. The palette uses the active project, or asks for one. |
 | **New To-Do** | Create a to-do. The owner and folder come from the note or folder the command started from. |
-| **New Document** | Create a document folder and note. |
+| **New Document** | Create a document folder and note. The form asks for a code. |
 | **New Contact**, **New Resource** | Create a contact or resource when an organization or a project is in scope. |
-| **New Feature**, **New Module**, **New Requirement**, **New Test Case**, **New Question**, **New Contract Term**, **New Glossary Entry** | Create a subordinate note when a document is in scope. |
+| **New Feature**, **New Module**, **New Requirement**, **New Test Case**, **New Question**, **New Contract Term**, **New Glossary Entry**, **New Decision** | Create a subordinate note when a document is in scope. The note’s code is the document code, the type prefix, and a four-digit sequence. |
+| **Insert work log heading** | Insert a timestamped heading at the cursor. Bind a hotkey under Settings → Hotkeys. |
 | **Clock in** | Open a time interval on a task. One open interval is allowed in the vault. |
 | **Clock out** | Close the open interval. |
 | **Edit time** | Edit intervals on the active task. |
 | **Install starting templates** | Write shipped template files that are missing from the templates folder. |
 | **Repair references** | Rewrite copied organization and project fields from owner links that still resolve. |
 
-**Settings → Muse Projects** holds the templates path, report formats, the to-do counter, and the default for new tasks that are also to-dos.
+**Settings → Muse Projects** holds the templates path, report formats, the to-do counter, the work log heading, subordinate code prefixes, and the default for new tasks that are also to-dos.
 
 The daily note is a core Daily Notes template at `<templates path>/daily/daily`. Enable Bases and Daily notes. See [Daily note](docs/daily.md).
 

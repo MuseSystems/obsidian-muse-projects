@@ -10,6 +10,7 @@ import {
 	suggestFolderSlug,
 	suggestOrganizationBasename,
 	suggestProjectBasename,
+	suggestCodedNoteBasename,
 	suggestDocumentBasename,
 	suggestSubordinateBasename,
 	suggestTaskBasename,
@@ -78,9 +79,17 @@ test('task codes pad the id and file names add the task- prefix', () => {
 	assert.equal(suggestTaskBasename(formatTaskCode('ENG-012', 1), '...'), 'task-eng-012-001');
 });
 
-test('document and subordinate names use the title slug and no code', () => {
-	assert.equal(suggestDocumentBasename('Product Design'), '_doc-product-design');
-	assert.equal(suggestDocumentBasename('...'), '');
+test('document names append the title slug after the code', () => {
+	assert.equal(suggestDocumentBasename('PCA', 'Product Design'), '_doc-pca-product-design');
+	assert.equal(suggestDocumentBasename('PCA'), '_doc-pca');
+	assert.equal(suggestDocumentBasename('PCA', '...'), '_doc-pca');
+	assert.equal(suggestDocumentBasename('---', 'Name'), '');
+});
+
+test('subordinate file names use the code and the title slug', () => {
+	assert.equal(suggestCodedNoteBasename('PCA-REQ-0001', 'Sign Off'), 'pca-req-0001-sign-off');
+	assert.equal(suggestCodedNoteBasename('PCA-REQ-0001', '...'), 'pca-req-0001');
+	assert.equal(suggestCodedNoteBasename('---', 'Sign Off'), '');
 	assert.equal(suggestSubordinateBasename('test-case', 'Sign Off'), 'test-case-sign-off');
 	assert.equal(suggestSubordinateBasename('contact', 'Ada Lovelace'), 'contact-ada-lovelace');
 	assert.equal(suggestSubordinateBasename('question', '...'), '');

@@ -12,5 +12,20 @@
 | Standard clock format | `clockFormat` | 24-hour (`14:30:05`) or 12-hour (`2:30:05 PM`). 24-hour when unset. Durations use the duration format. A report for one organization uses `msprj_org_clock_format`. |
 | New tasks are to-dos | `taskTodoDefault` | Starting value of `msprj_prj_task_todo` on a new project, including a sub-project. Off when unset. The new-project form can change it for that project. |
 | Next to-do number | `nextTodoId` | The next to-do takes this number, then the setting advances by one. The file name pads it to five digits. A value that is not an integer of 1 or greater loads as 1. |
+| Work log heading level | `workLogHeadingLevel` | Level of **Insert work log heading**. 1 through 6. 4 when unset. |
+| Work log label | `workLogLabel` | Text before the stamp. `Work Notes` when unset. Blank leaves the stamp alone. |
+| Work log date format | `workLogDateFormat` | Moment format of the stamp. `YYYY-MM-DD HH:mm` when unset or blank. |
+| Feature code prefix | `subordinateCodePrefixes.feature` | `FEAT` when unset. |
+| Module code prefix | `subordinateCodePrefixes.module` | `MOD` when unset. |
+| Requirement code prefix | `subordinateCodePrefixes.requirement` | `REQ` when unset. |
+| Test case code prefix | `subordinateCodePrefixes.test-case` | `TC` when unset. |
+| Question code prefix | `subordinateCodePrefixes.question` | `QST` when unset. |
+| Contract term code prefix | `subordinateCodePrefixes.contract-term` | `TERM` when unset. |
+| Glossary entry code prefix | `subordinateCodePrefixes.glossary-entry` | `GLOSS` when unset. |
+| Decision code prefix | `subordinateCodePrefixes.decision` | `DEC` when unset. |
+
+A subordinate prefix uses letters, digits, hyphens, or underscores, and starts with a letter or digit. It is stored in uppercase. The prefixes are unique across types. A duplicate or an invalid value is refused. A stored value that is invalid loads as the shipped prefix. A stored duplicate keeps the earlier type in the list above and moves the later type back to its shipped prefix when that prefix is free. When that shipped prefix is also taken, the type id is used instead, in uppercase, with hyphens written as underscores. Changing a prefix does not rewrite notes already created and does not restart the sequence. The next note of that type uses the new prefix and the next number. See [Documents](documents.md).
 
 Changing a standard week, duration, or clock setting does not change a value already stored on an organization note.
+
+**Insert work log heading** writes a heading at the cursor in the active editor. The default text is `#### Work Notes: 2026-12-01 14:05`. A cursor past the first column starts the heading on the next line. The cursor is left on the blank line under the heading. Bind the command under Settings → Hotkeys. The plugin does not set a chord.

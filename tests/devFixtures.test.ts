@@ -237,7 +237,7 @@ test('the yesterday daily note fills the install token and the date', () => {
 	);
 	assert.equal(daily.content.includes('{{msprj_templates_path}}'), false);
 	assert.equal(daily.content.includes('{{date:YYYY-MM-DD}}'), false);
-	assert.match(daily.content, /^date: 2026-11-27$/m);
+	assert.match(daily.content, /^date: "2026-11-27"$/m);
 	assert.match(daily.content, /!\[\[Templates\/Muse Projects\/bases\/daily-tasks\.base#Time\]\]/);
 	assert.match(daily.content, /!\[\[Templates\/Muse Projects\/bases\/daily-todos\.base#Completed Today\]\]/);
 });

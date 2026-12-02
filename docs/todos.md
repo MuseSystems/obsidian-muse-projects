@@ -8,7 +8,7 @@ A to-do has no billable flag, no time-entry list, no organization field, and no 
 
 Each to-do takes **Next to-do number**, then that setting advances by one. The number is global in the vault. It is stored in `msprj_tdo_code`.
 
-The code is `todo-00042`, plus the owning note's own code when it has one. Examples: `todo-00042-muse`, `todo-00042-eng-012`, `todo-00042-eng-012-001`. A copied code such as `msprj_tsk_project_code` is not used. No owner leaves the extra segment off.
+The code is `todo-00042`, plus the owning note's own code when it has one. Examples: `todo-00042-muse`, `todo-00042-eng-012`, `todo-00042-eng-012-001`. A copied code such as `msprj_tsk_project_code` is not used. No owner leaves the extra segment off. A document contributes `msprj_doc_code`. A subordinate contributes `msprj_code`.
 
 The file name is `<code>-<title slug>.md`. Example: `todo-00042-eng-012-001-send-the-draft.md`. The card label uses the code and the title that was typed.
 

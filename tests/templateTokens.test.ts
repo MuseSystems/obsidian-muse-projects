@@ -81,6 +81,40 @@ test('a backslash inside a quoted frontmatter token stays a YAML escape', () => 
 	assert.equal(result, '---\nmsprj_tsk_title: "C:\\\\x\\\\temp"\n---\n');
 });
 
+test('a quoted boolean or number is written as a plain YAML scalar', () => {
+	const raw = [
+		'---',
+		'msprj_org_billable: "{{msprj_org_billable}}"',
+		'msprj_prj_next_task_id: "{{msprj_prj_next_task_id}}"',
+		'date: "{{date:YYYY-MM-DD}}"',
+		'msprj_title: "{{msprj_title}}"',
+		'---',
+		'',
+	].join('\n');
+	const result = applyTemplateTokens(
+		raw,
+		ctx({
+			fields: {
+				msprj_org_billable: 'true',
+				msprj_prj_next_task_id: '12',
+				msprj_title: 'Keep quotes',
+			},
+		}),
+	);
+	assert.equal(
+		result,
+		[
+			'---',
+			'msprj_org_billable: true',
+			'msprj_prj_next_task_id: 12',
+			'date: "F(YYYY-MM-DD)"',
+			'msprj_title: "Keep quotes"',
+			'---',
+			'',
+		].join('\n'),
+	);
+});
+
 test('a field value is not scanned for further tokens', () => {
 	const result = applyTemplateTokens('{{msprj_prj_name}}', ctx({ fields: { msprj_prj_name: '{{title}}' } }));
 	assert.equal(result, '{{title}}');

@@ -33,7 +33,7 @@ export async function runNewSubordinateFlow(
 	promptThinNote(app, templatesPath, kind, seed, (fields) => {
 		void (async () => {
 			try {
-				const file = await createSubordinateNote(
+					const file = await createSubordinateNote(
 					app,
 					{
 						archetype,
@@ -43,6 +43,7 @@ export async function runNewSubordinateFlow(
 						noteTemplate: fields.noteTemplate,
 					},
 					templatesPath,
+					plugin.settings.subordinateCodePrefixes,
 				);
 				new Notice(`Created ${kind.label.toLowerCase()} ${file.basename}`);
 				await app.workspace.getLeaf(false).openFile(file);

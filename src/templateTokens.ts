@@ -39,16 +39,41 @@ function splitFrontmatter(text: string): { head: string; body: string } | null {
 }
 
 function replaceTokens(text: string, ctx: TemplateTokenContext, yaml: boolean): string {
-	return text.replace(/\{\{([^{}]*)\}\}/g, (match, raw: string, offset: number) => {
-		const value = resolveToken(raw, ctx);
-		if (value === undefined) {
-			return match;
-		}
-		if (!yaml) {
-			return value;
-		}
-		return yamlScalar(value, quoteStyleAt(text, offset));
-	});
+	if (!yaml) {
+		return text.replace(/\{\{([^{}]*)\}\}/g, (match, raw: string) => {
+			const value = resolveToken(raw, ctx);
+			return value === undefined ? match : value;
+		});
+	}
+	return text.replace(
+		/(["'])(\s*)\{\{([^{}]*)\}\}(\s*)\1|\{\{([^{}]*)\}\}/g,
+		(
+			match,
+			quote: string | undefined,
+			_lead: string | undefined,
+			quotedRaw: string | undefined,
+			_trail: string | undefined,
+			bareRaw: string | undefined,
+			offset: number,
+		) => {
+			const raw = quote ? quotedRaw : bareRaw;
+			if (raw === undefined) {
+				return match;
+			}
+			const value = resolveToken(raw, ctx);
+			if (value === undefined) {
+				return match;
+			}
+			if (quote) {
+				const bare = yamlBareScalar(value);
+				if (bare !== null) {
+					return bare;
+				}
+				return quote === "'" ? `'${value.replace(/'/g, "''")}'` : JSON.stringify(value);
+			}
+			return yamlScalar(value, quoteStyleAt(text, offset));
+		},
+	);
 }
 
 /** Undefined keeps the original token. */
@@ -114,6 +139,17 @@ function quoteStyleAt(text: string, offset: number): 'double' | 'single' | 'none
 		return 'single';
 	}
 	return 'none';
+}
+
+/** `true`, `false`, `null`, `~`, or a plain decimal. Quoted tokens unwrap to this. */
+function yamlBareScalar(value: string): string | null {
+	if (value === 'true' || value === 'false' || value === 'null' || value === '~') {
+		return value;
+	}
+	if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value)) {
+		return value;
+	}
+	return null;
 }
 
 const YAML_11_WORD = /^(?:y|n|yes|no|on|off)$/i;

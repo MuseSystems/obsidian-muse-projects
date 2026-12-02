@@ -30,6 +30,20 @@ import {
 	type TemplateSeedRecord,
 } from './templateSeedPlan';
 import { taskTodoEnabled } from './taskTodo';
+import { SUBORDINATES } from './subordinates';
+import {
+	normalizeSubordinateCodePrefixes,
+	type SubordinateCodePrefixes,
+} from './subordinateCodes';
+import { identifierCodeError, normalizeProjectCode } from './slug';
+import {
+	DEFAULT_WORK_LOG_DATE_FORMAT,
+	DEFAULT_WORK_LOG_HEADING_LEVEL,
+	DEFAULT_WORK_LOG_LABEL,
+	parseWorkLogDateFormat,
+	parseWorkLogHeadingLevel,
+	parseWorkLogLabel,
+} from './workLog';
 
 export interface MuseProjectsSettings {
 	/**
@@ -74,6 +88,18 @@ export interface MuseProjectsSettings {
 	 */
 	taskTodoDefault: boolean;
 	/**
+	 * Code prefix for each subordinate type. Unique across types.
+	 * A new subordinate code is `<document code>-<prefix>-<sequence>`.
+	 * Changing a prefix affects notes created after the change.
+	 */
+	subordinateCodePrefixes: SubordinateCodePrefixes;
+	/** ATX level of Insert work log heading. 1 through 6. 4 when unset. */
+	workLogHeadingLevel: number;
+	/** Label before the stamp. Blank leaves the stamp alone. */
+	workLogLabel: string;
+	/** Moment format for the work log stamp. `YYYY-MM-DD HH:mm` when unset. */
+	workLogDateFormat: string;
+	/**
 	 * When true, a plugin update replaces a seeded template file that still matches
 	 * the copy this plugin last wrote. Off leaves those files as they are.
 	 */
@@ -101,6 +127,10 @@ export const DEFAULT_SETTINGS: MuseProjectsSettings = {
 	clockFormat: DEFAULT_CLOCK_FORMAT,
 	nextTodoId: 1,
 	taskTodoDefault: false,
+	subordinateCodePrefixes: normalizeSubordinateCodePrefixes(undefined),
+	workLogHeadingLevel: DEFAULT_WORK_LOG_HEADING_LEVEL,
+	workLogLabel: DEFAULT_WORK_LOG_LABEL,
+	workLogDateFormat: DEFAULT_WORK_LOG_DATE_FORMAT,
 	updateInstalledTemplates: false,
 	templateInstallDeclined: false,
 	legacyTemplateNoticeRoots: [],
@@ -123,6 +153,10 @@ export function normalizeSettings(stored: unknown): MuseProjectsSettings {
 		clockFormat: parseClockFormat(record.clockFormat) ?? DEFAULT_SETTINGS.clockFormat,
 		nextTodoId: parseNextTodoId(record.nextTodoId),
 		taskTodoDefault: taskTodoEnabled(record.taskTodoDefault),
+		subordinateCodePrefixes: normalizeSubordinateCodePrefixes(record.subordinateCodePrefixes),
+		workLogHeadingLevel: parseWorkLogHeadingLevel(record.workLogHeadingLevel),
+		workLogLabel: parseWorkLogLabel(record.workLogLabel),
+		workLogDateFormat: parseWorkLogDateFormat(record.workLogDateFormat),
 		updateInstalledTemplates: seed.updateInstalledTemplates,
 		templateInstallDeclined: seed.templateInstallDeclined,
 		legacyTemplateNoticeRoots: normalizeLegacyTemplateNoticeRoots(
@@ -298,5 +332,87 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 						await this.plugin.saveSettings();
 					});
 			});
+
+		new Setting(containerEl)
+			.setName('Work log heading level')
+			.setDesc('Level of the heading Insert work log heading writes at the cursor. 4 is the default.')
+			.addDropdown((dropdown) => {
+				for (const level of [1, 2, 3, 4, 5, 6]) {
+					dropdown.addOption(String(level), String(level));
+				}
+				dropdown
+					.setValue(String(this.plugin.settings.workLogHeadingLevel))
+					.onChange(async (value) => {
+						this.plugin.settings.workLogHeadingLevel = parseWorkLogHeadingLevel(Number(value));
+						await this.plugin.saveSettings();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName('Work log label')
+			.setDesc('Text before the time stamp. Work Notes is the default. Blank leaves the stamp alone.')
+			.addText((text) => {
+				text
+					.setPlaceholder(DEFAULT_WORK_LOG_LABEL)
+					.setValue(this.plugin.settings.workLogLabel)
+					.onChange(async (value) => {
+						this.plugin.settings.workLogLabel = value;
+						await this.plugin.saveSettings();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName('Work log date format')
+			.setDesc(
+				'Moment format for the work log stamp. YYYY-MM-DD HH:mm is the default. Blank restores that default.',
+			)
+			.addText((text) => {
+				text
+					.setPlaceholder(DEFAULT_WORK_LOG_DATE_FORMAT)
+					.setValue(this.plugin.settings.workLogDateFormat)
+					.onChange(async (value) => {
+						this.plugin.settings.workLogDateFormat = parseWorkLogDateFormat(value);
+						await this.plugin.saveSettings();
+					});
+			});
+
+		for (const kind of SUBORDINATES) {
+			new Setting(containerEl)
+				.setName(`${kind.label} code prefix`)
+				.setDesc(
+					'Prefix for a new note of this type. The code is the document code, this prefix, and a four-digit sequence. Unique across types. Letters, digits, hyphens, or underscores.',
+				)
+				.addText((text) => {
+					let rejected = false;
+					text
+						.setPlaceholder(this.plugin.settings.subordinateCodePrefixes[kind.id])
+						.setValue(this.plugin.settings.subordinateCodePrefixes[kind.id])
+						.onChange(async (value) => {
+							const prefix = normalizeProjectCode(value);
+							const error = !prefix ? 'Prefix is required.' : identifierCodeError(prefix);
+							if (error) {
+								if (!rejected) new Notice(error);
+								rejected = true;
+								return;
+							}
+							const taken = SUBORDINATES.find(
+								(other) =>
+									other.id !== kind.id &&
+									this.plugin.settings.subordinateCodePrefixes[other.id] === prefix,
+							);
+							if (taken) {
+								if (!rejected) new Notice(`Prefix ${prefix} is already used by ${taken.label}.`);
+								rejected = true;
+								return;
+							}
+							rejected = false;
+							this.plugin.settings.subordinateCodePrefixes = {
+								...this.plugin.settings.subordinateCodePrefixes,
+								[kind.id]: prefix,
+							};
+							await this.plugin.saveSettings();
+						});
+				});
+		}
 	}
 }

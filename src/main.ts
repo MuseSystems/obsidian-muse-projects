@@ -1,4 +1,4 @@
-import { Plugin } from 'obsidian';
+import { moment, Plugin } from 'obsidian';
 import { ClockStatus } from './clockStatus';
 import { ClockWatch } from './clockWatch';
 import { scheduleEnsureObjectIds } from './ensureObjectIds';
@@ -27,6 +27,7 @@ import { TaskHost } from './taskSurface';
 import { TASK_CARDS_VIEW, TaskCardsBasesView } from './taskCardsView';
 import { TIME_REPORT_LANGUAGE } from './timeReport';
 import { TimeReportBlock } from './timeReportBlock';
+import { formatWorkLogHeading, workLogInsertText } from './workLog';
 
 export default class MuseProjectsPlugin extends Plugin {
 	settings!: MuseProjectsSettings;
@@ -149,6 +150,26 @@ export default class MuseProjectsPlugin extends Plugin {
 			name: 'Edit time',
 			callback: () => {
 				void runEditTime(this);
+			},
+		});
+
+		this.addCommand({
+			id: 'insert-work-log-heading',
+			name: 'Insert work log heading',
+			editorCallback: (editor) => {
+				const cursor = editor.getCursor();
+				const heading = formatWorkLogHeading({
+					level: this.settings.workLogHeadingLevel,
+					label: this.settings.workLogLabel,
+					stamp: moment().format(this.settings.workLogDateFormat),
+				});
+				const text = workLogInsertText(heading, cursor.ch);
+				editor.replaceRange(text, cursor);
+				const lines = text.split('\n');
+				editor.setCursor({
+					line: cursor.line + lines.length - 1,
+					ch: lines[lines.length - 1]?.length ?? 0,
+				});
 			},
 		});
 

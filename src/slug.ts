@@ -34,7 +34,7 @@ export function normalizeOrganizationCode(code: string): string {
 }
 
 /** Managed note basename: `_org` or `_prj`, code slug, then name slug when present. */
-function suggestPrefixedBasename(prefix: '_org' | '_prj', code: string, name = ''): string {
+function suggestPrefixedBasename(prefix: '_org' | '_prj' | '_doc', code: string, name = ''): string {
 	const codePart = suggestFolderSlug(code);
 	if (!codePart) {
 		return '';
@@ -111,10 +111,25 @@ export function formatTodoCode(id: number, projectCode: string | null, pad = 5):
 	return segment ? `${base}-${segment}` : base;
 }
 
-/** Document root basename, no extension. Example: `_doc-product-design`. */
-export function suggestDocumentBasename(title: string): string {
-	const slug = suggestFolderSlug(title);
-	return slug ? `_doc-${slug}` : '';
+/** Document root basename, no extension. Example: `_doc-pca-product-design`. */
+export function suggestDocumentBasename(code: string, title = ''): string {
+	return suggestPrefixedBasename('_doc', code, title);
+}
+
+/**
+ * Subordinate note basename, no extension.
+ * The code is lowercased. The title slug follows it. Example: `pca-req-0001-sign-off`.
+ */
+export function suggestCodedNoteBasename(code: string, title: string): string {
+	const codePart = code
+		.trim()
+		.toLowerCase()
+		.replace(/[^a-z0-9-]+/g, '-')
+		.replace(/-+/g, '-')
+		.replace(/^-|-$/g, '');
+	if (!codePart) return '';
+	const titlePart = suggestFolderSlug(title);
+	return titlePart ? `${codePart}-${titlePart}` : codePart;
 }
 
 /**

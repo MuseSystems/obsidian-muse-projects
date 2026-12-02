@@ -67,7 +67,7 @@ msprj_id: "{{msprj_id}}"
 msprj_owner:
 msprj_org_name: "{{msprj_org_name}}"
 msprj_org_code: "{{msprj_org_code}}"
-msprj_org_billable: {{msprj_org_billable}}
+msprj_org_billable: "{{msprj_org_billable}}"
 msprj_org_week_start: "{{msprj_org_week_start}}"
 msprj_org_duration_format: "{{msprj_org_duration_format}}"
 msprj_org_clock_format: "{{msprj_org_clock_format}}"
@@ -88,10 +88,10 @@ msprj_owner: "{{msprj_owner}}"
 msprj_prj_org: "{{msprj_prj_org}}"
 msprj_prj_status: active
 msprj_prj_next_task_id: 1
-msprj_prj_daily_surface: {{msprj_prj_daily_surface}}
+msprj_prj_daily_surface: "{{msprj_prj_daily_surface}}"
 msprj_prj_general_admin: false
-msprj_prj_billable: {{msprj_prj_billable}}
-msprj_prj_task_todo: {{msprj_prj_task_todo}}
+msprj_prj_billable: "{{msprj_prj_billable}}"
+msprj_prj_task_todo: "{{msprj_prj_task_todo}}"
 msprj_todo: false
 msprj_prj_todo_dir: todos
 msprj_prj_opened: "{{date:YYYY-MM-DD}}"
@@ -117,13 +117,13 @@ msprj_tsk_code: "{{msprj_tsk_code}}"
 msprj_owner: "{{msprj_owner}}"
 msprj_tsk_project_code: "{{msprj_tsk_project_code}}"
 msprj_tsk_org: "{{msprj_tsk_org}}"
-msprj_tsk_general_admin: {{msprj_tsk_general_admin}}
+msprj_tsk_general_admin: "{{msprj_tsk_general_admin}}"
 msprj_tsk_status: backlog
-msprj_todo: {{msprj_todo}}
+msprj_todo: "{{msprj_todo}}"
 msprj_tsk_scheduled: "{{msprj_tsk_scheduled}}"
 msprj_tsk_due:
 msprj_tsk_completed:
-msprj_tsk_billable: {{msprj_tsk_billable}}
+msprj_tsk_billable: "{{msprj_tsk_billable}}"
 msprj_tsk_blocked_by: []
 msprj_tsk_time_entries: []
 ---
@@ -152,6 +152,7 @@ const BUILTIN_DOCUMENT = `---
 msprj_archetype: document
 msprj_id: "{{msprj_id}}"
 msprj_title: "{{msprj_title}}"
+msprj_doc_code: "{{msprj_doc_code}}"
 msprj_owner: "{{msprj_owner}}"
 msprj_doc_layout: "{{msprj_doc_layout}}"
 msprj_doc_todo_dir: todos
@@ -165,10 +166,11 @@ function builtinSubordinate(archetype: SubordinateArchetypeId): string {
 msprj_archetype: ${archetype}
 msprj_id: "{{msprj_id}}"
 msprj_title: "{{msprj_title}}"
+msprj_code: "{{msprj_code}}"
 msprj_owner: "{{msprj_owner}}"
 ---
 
-# {{msprj_title}}
+# {{msprj_code}} - {{msprj_title}}
 `;
 }
 

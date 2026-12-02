@@ -6,7 +6,7 @@ filters:
 formulas:
   noteTitle: file.asLink(if(msprj_title.isEmpty(), file.name, msprj_title))
   noteStatus: if(msprj_archetype == "todo", msprj_tdo_status, msprj_tsk_status)
-  noteCode: if(msprj_archetype == "todo", msprj_tdo_code, msprj_tsk_code)
+  noteCode: if(msprj_archetype == "todo", msprj_tdo_code, if(msprj_archetype == "task", msprj_tsk_code, msprj_code))
 properties:
   formula.noteTitle:
     displayName: Title
@@ -24,6 +24,7 @@ views:
       property: msprj_archetype
       direction: ASC
     order:
+      - formula.noteCode
       - formula.noteTitle
       - msprj_archetype
     sort:
@@ -39,8 +40,11 @@ views:
       and:
         - msprj_archetype == "feature"
     order:
+      - formula.noteCode
       - formula.noteTitle
     sort:
+      - property: msprj_code
+        direction: ASC
       - property: msprj_title
         direction: ASC
       - property: file.name
@@ -51,8 +55,11 @@ views:
       and:
         - msprj_archetype == "module"
     order:
+      - formula.noteCode
       - formula.noteTitle
     sort:
+      - property: msprj_code
+        direction: ASC
       - property: msprj_title
         direction: ASC
       - property: file.name
@@ -63,8 +70,11 @@ views:
       and:
         - msprj_archetype == "requirement"
     order:
+      - formula.noteCode
       - formula.noteTitle
     sort:
+      - property: msprj_code
+        direction: ASC
       - property: msprj_title
         direction: ASC
       - property: file.name
@@ -75,8 +85,11 @@ views:
       and:
         - msprj_archetype == "question"
     order:
+      - formula.noteCode
       - formula.noteTitle
     sort:
+      - property: msprj_code
+        direction: ASC
       - property: msprj_title
         direction: ASC
       - property: file.name
@@ -87,8 +100,11 @@ views:
       and:
         - msprj_archetype == "test-case"
     order:
+      - formula.noteCode
       - formula.noteTitle
     sort:
+      - property: msprj_code
+        direction: ASC
       - property: msprj_title
         direction: ASC
       - property: file.name
@@ -99,8 +115,11 @@ views:
       and:
         - msprj_archetype == "contract-term"
     order:
+      - formula.noteCode
       - formula.noteTitle
     sort:
+      - property: msprj_code
+        direction: ASC
       - property: msprj_title
         direction: ASC
       - property: file.name
@@ -111,8 +130,26 @@ views:
       and:
         - msprj_archetype == "glossary-entry"
     order:
+      - formula.noteCode
       - formula.noteTitle
     sort:
+      - property: msprj_code
+        direction: ASC
+      - property: msprj_title
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Decisions
+    filters:
+      and:
+        - msprj_archetype == "decision"
+    order:
+      - formula.noteCode
+      - formula.noteTitle
+    sort:
+      - property: msprj_code
+        direction: ASC
       - property: msprj_title
         direction: ASC
       - property: file.name

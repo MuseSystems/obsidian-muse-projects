@@ -48,6 +48,7 @@ export const MSPRJ_SUBORDINATE_ARCHETYPES = [
 	'question',
 	'contract-term',
 	'glossary-entry',
+	'decision',
 ] as const;
 
 export type SubordinateArchetypeId = (typeof MSPRJ_SUBORDINATE_ARCHETYPES)[number];
@@ -264,6 +265,9 @@ export const MSPRJ_TASK_ID_PAD = 3;
 /** Zero-pad width for the global to-do number. */
 export const MSPRJ_TODO_ID_PAD = 5;
 
+/** Zero-pad width for a subordinate sequence on one document (`0001`). */
+export const MSPRJ_SUBORDINATE_ID_PAD = 4;
+
 /** Stable to-do label, `todo-00042` or `todo-00042-eng-012-001`. */
 export const MSPRJ_TDO_CODE = 'msprj_tdo_code';
 
@@ -283,3 +287,16 @@ export const MSPRJ_DOC_TODO_DIR = 'msprj_doc_todo_dir';
  * Organizations and projects do not store a layout.
  */
 export const MSPRJ_DOC_LAYOUT = 'msprj_doc_layout';
+/**
+ * Code of this document. Unique among document notes. Same character rule as a project code.
+ * Subordinate codes start with this value.
+ */
+export const MSPRJ_DOC_CODE = 'msprj_doc_code';
+/**
+ * Next subordinate sequence per archetype on this document.
+ * A list of `{ type, next }` pairs. Absent until the first coded subordinate is created.
+ * `next` is the number the following create of that type takes.
+ */
+export const MSPRJ_DOC_SEQ = 'msprj_doc_seq';
+/** Code of a subordinate note: `<document code>-<type prefix>-<sequence>`. */
+export const MSPRJ_CODE = 'msprj_code';

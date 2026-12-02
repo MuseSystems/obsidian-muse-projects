@@ -9,8 +9,9 @@ import {
 	TFile,
 	TFolder,
 } from 'obsidian';
-import { MSPRJ_ARCHETYPE, isManagedArchetype } from './constants';
+import { MSPRJ_ARCHETYPE, MSPRJ_DOC_CODE, isManagedArchetype } from './constants';
 import { CreateDocumentError, createDocumentNote } from './createDocument';
+import { findDocumentByCode } from './documentIndex';
 import { entityScopeFromFile } from './entityScope';
 import { displayFolderPath } from './explorerFolder';
 import { formActions, formContext, formSection, formTitle, mountForm } from './formModal';
@@ -21,7 +22,13 @@ import {
 	selectableSkeletonNames,
 	type SkeletonSelection,
 } from './skeletons';
-import { normalizeNoteFilename, suggestDocumentBasename, suggestFolderSlug } from './slug';
+import {
+	identifierCodeError,
+	normalizeNoteFilename,
+	normalizeProjectCode,
+	suggestDocumentBasename,
+	suggestFolderSlug,
+} from './slug';
 
 export interface NewDocumentContext {
 	/** Skip the destination picker. The new document folder is created inside it. */
@@ -95,6 +102,8 @@ class FolderSuggestModal extends FuzzySuggestModal<TFolder> {
 
 class NewDocumentFieldsModal extends Modal {
 	private title = '';
+	private code = '';
+	private codeText: TextComponent | null = null;
 	private folderName = '';
 	private folderSlugTouched = false;
 	private settingFolderName = false;
@@ -131,6 +140,18 @@ class NewDocumentFieldsModal extends Modal {
 			this.applySuggestedNoteFileName();
 		});
 
+		formSection(body, 'Identity');
+		new Setting(body)
+			.setName('Code')
+			.setDesc('Unique. Stored in uppercase.')
+			.addText((text) => {
+				this.codeText = text;
+				text.setPlaceholder('e.g. PCA').onChange((value) => {
+					this.code = value;
+					this.applySuggestedNoteFileName();
+				});
+			});
+
 		formSection(body, 'File');
 		new Setting(body)
 			.setName('Folder')
@@ -146,7 +167,7 @@ class NewDocumentFieldsModal extends Modal {
 			.setName('Note file')
 			.addText((text) => {
 				this.noteFileNameText = text;
-				text.setPlaceholder('e.g. _doc-product-design.md').onChange((value) => {
+				text.setPlaceholder('e.g. _doc-pca-product-design.md').onChange((value) => {
 					if (this.settingNoteFileName) return;
 					this.noteFileNameTouched = true;
 					this.noteFileName = value;
@@ -186,7 +207,7 @@ class NewDocumentFieldsModal extends Modal {
 
 	private applySuggestedNoteFileName(): void {
 		if (this.noteFileNameTouched) return;
-		const base = suggestDocumentBasename(this.title);
+		const base = suggestDocumentBasename(this.code, this.title);
 		this.noteFileName = base ? `${base}.md` : '';
 		this.settingNoteFileName = true;
 		this.noteFileNameText?.setValue(this.noteFileName);
@@ -204,6 +225,26 @@ class NewDocumentFieldsModal extends Modal {
 		}
 		if (!suggestFolderSlug(title)) {
 			new Notice('Document title needs a letter or digit for the file name.');
+			return;
+		}
+		const code = normalizeProjectCode(this.code);
+		if (!code) {
+			new Notice('Document code is required.');
+			return;
+		}
+		const codeError = identifierCodeError(code);
+		if (codeError) {
+			new Notice(codeError);
+			return;
+		}
+		const duplicate = findDocumentByCode(this.app, code, this.templatesPath);
+		if (duplicate) {
+			new Notice(
+				`${MSPRJ_DOC_CODE} "${code}" is already used by ${duplicate.path}. Change the code and try again.`,
+			);
+			this.code = '';
+			this.codeText?.setValue('');
+			this.codeText?.inputEl.focus();
 			return;
 		}
 		if (!folderName) {
@@ -238,7 +279,7 @@ class NewDocumentFieldsModal extends Modal {
 				this.app,
 				this.folder,
 				folderName,
-				{ title, filename: noteFileName, owner: this.owner },
+				{ title, code, filename: noteFileName, owner: this.owner },
 				this.templatesPath,
 				skeleton,
 			);

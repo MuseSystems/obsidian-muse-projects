@@ -4,7 +4,7 @@ The plugin does not create the daily note. Core Daily Notes does. Enable Bases a
 
 **Settings → Daily notes → Template file location** is `<templates path>/daily/daily`.
 
-The template leaves `date: {{date:YYYY-MM-DD}}`. Daily Notes fills that when it creates the note. The plugin does not register a type for `date`.
+The template leaves `date: "{{date:YYYY-MM-DD}}"`. The quotes keep the template file valid YAML. Daily Notes fills the token when it creates the note. The plugin does not register a type for `date`.
 
 The note embeds views from `<templates path>/bases/`. An embedded base resolves `this` to the daily note. Notes under the templates path are excluded.
 

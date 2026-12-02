@@ -64,6 +64,12 @@ test('an owning artifact contributes its own code', () => {
 		null,
 	);
 	assert.equal(artifactCodeForTodoOwner('project', null), null);
+	assert.equal(artifactCodeForTodoOwner('document', { msprj_doc_code: ' PCA ' }), 'PCA');
+	assert.equal(
+		artifactCodeForTodoOwner('requirement', { msprj_code: ' PCA-REQ-0001 ' }),
+		'PCA-REQ-0001',
+	);
+	assert.equal(artifactCodeForTodoOwner('requirement', { msprj_doc_code: 'PCA' }), null);
 });
 
 test('an organization, project, or document names its to-do folder', () => {

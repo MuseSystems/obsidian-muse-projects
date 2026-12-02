@@ -2,12 +2,14 @@ import { App, normalizePath, TFile, TFolder } from 'obsidian';
 import {
 	MSPRJ_ARCHETYPE,
 	MSPRJ_ARCHETYPE_DOCUMENT,
+	MSPRJ_DOC_CODE,
 	MSPRJ_DOC_LAYOUT,
 	MSPRJ_DOC_TODO_DIR,
 	MSPRJ_ID,
 	MSPRJ_OWNER,
 	MSPRJ_TITLE,
 } from './constants';
+import { findDocumentByCode } from './documentIndex';
 import { ensureNoteHeadingTitle } from './noteTitle';
 import {
 	NoteTemplateError,
@@ -29,7 +31,7 @@ import {
 	type PlacedSkeleton,
 } from './skeletons';
 import { storedDocumentLayout } from './skeletonPlan';
-import { normalizeNoteFilename, suggestFolderSlug } from './slug';
+import { identifierCodeError, normalizeNoteFilename, normalizeProjectCode, suggestFolderSlug } from './slug';
 import { createdTodoDir } from './todoContext';
 import { newObjectId } from './uuid';
 
@@ -42,6 +44,8 @@ export class CreateDocumentError extends Error {
 
 export interface CreateDocumentFields {
 	title: string;
+	/** Document code. Unique among document notes. Stored uppercase. */
+	code: string;
 	/** File name with or without `.md`. */
 	filename: string;
 	/** Null leaves the document with no owner. */
@@ -76,6 +80,20 @@ export async function createDocumentNote(
 	if (!suggestFolderSlug(title)) {
 		throw new CreateDocumentError('Document title needs a letter or digit for the file name.');
 	}
+	const code = normalizeProjectCode(fields.code);
+	if (!code) {
+		throw new CreateDocumentError('Document code is required.');
+	}
+	const codeError = identifierCodeError(code);
+	if (codeError) {
+		throw new CreateDocumentError(codeError);
+	}
+	const duplicate = findDocumentByCode(app, code, templatesPath);
+	if (duplicate) {
+		throw new CreateDocumentError(
+			`${MSPRJ_DOC_CODE} "${code}" is already used by ${duplicate.path}.`,
+		);
+	}
 	const filename = normalizeNoteFilename(fields.filename);
 	if (!filename) {
 		const raw = fields.filename.trim();
@@ -97,6 +115,7 @@ export async function createDocumentNote(
 		[MSPRJ_ARCHETYPE]: MSPRJ_ARCHETYPE_DOCUMENT,
 		[MSPRJ_ID]: id,
 		[MSPRJ_TITLE]: title,
+		[MSPRJ_DOC_CODE]: code,
 		[MSPRJ_OWNER]: ownerLink,
 		[MSPRJ_DOC_LAYOUT]: layout,
 	};
@@ -136,6 +155,7 @@ export async function createDocumentNote(
 			fm[MSPRJ_ARCHETYPE] = MSPRJ_ARCHETYPE_DOCUMENT;
 			fm[MSPRJ_ID] = id;
 			fm[MSPRJ_TITLE] = title;
+			fm[MSPRJ_DOC_CODE] = code;
 			fm[MSPRJ_OWNER] = ownerLink || null;
 			fm[MSPRJ_DOC_LAYOUT] = layout;
 			fm[MSPRJ_DOC_TODO_DIR] = todoDir.kind === 'folder' ? todoDir.vaultPath : null;

@@ -16,6 +16,7 @@ scaffolds/
   question/
   contract-term/
   glossary-entry/
+  decision/
   contact/
   resource/
 bases/
@@ -54,13 +55,13 @@ The installed folder contains `README.md`, which lists the shipped layouts and t
 
 | Layout | Embedded views |
 |---|---|
-| `default` | Open to-dos |
-| `design` | Modules, Features, Glossary, Open to-dos |
-| `requirements` | Requirements, Questions, Glossary, Open to-dos |
-| `test-plan` | Test cases, Open to-dos |
-| `guide` | Glossary, Open to-dos |
-| `msa` | Contract terms, Open to-dos |
-| `statement-of-work` | Contract terms, Open to-dos |
+| `default` | Decisions, Open to-dos |
+| `design` | Modules, Features, Glossary, Decisions, Open to-dos |
+| `requirements` | Requirements, Questions, Glossary, Decisions, Open to-dos |
+| `test-plan` | Test cases, Decisions, Open to-dos |
+| `guide` | Glossary, Decisions, Open to-dos |
+| `msa` | Contract terms, Decisions, Open to-dos |
+| `statement-of-work` | Contract terms, Decisions, Open to-dos |
 
 The other views on those bases are not embedded: Child organizations, Contents, Open tasks, and Blocked. `msprj_doc_layout` is the document layout folder name. The Documents view groups by it. See [Documents](documents.md).
 

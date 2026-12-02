@@ -4,6 +4,8 @@ import {
 	MSPRJ_ARCHETYPE_PROJECT,
 	MSPRJ_ARCHETYPE_TASK,
 	MSPRJ_ARCHETYPE_TODO,
+	MSPRJ_CODE,
+	MSPRJ_DOC_CODE,
 	MSPRJ_DOC_TODO_DIR,
 	MSPRJ_ORG_CODE,
 	MSPRJ_ORG_TODO_DIR,
@@ -12,6 +14,7 @@ import {
 	MSPRJ_TDO_CODE,
 	MSPRJ_TSK_CODE,
 	isManagedArchetype,
+	isSubordinateArchetype,
 	isTodoArchetype,
 } from './constants';
 
@@ -75,8 +78,10 @@ function ownCodeKey(archetype: unknown): string | null {
 			return MSPRJ_TSK_CODE;
 		case MSPRJ_ARCHETYPE_TODO:
 			return MSPRJ_TDO_CODE;
+		case MSPRJ_ARCHETYPE_DOCUMENT:
+			return MSPRJ_DOC_CODE;
 		default:
-			return null;
+			return isSubordinateArchetype(archetype) ? MSPRJ_CODE : null;
 	}
 }
 
