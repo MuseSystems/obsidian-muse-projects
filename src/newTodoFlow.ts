@@ -1,7 +1,7 @@
 import { App, Modal, Notice, Setting, TFile, TFolder } from 'obsidian';
 import { MSPRJ_ARCHETYPE, MSPRJ_ARCHETYPE_TODO, isManagedArchetype } from './constants';
 import { CreateTodoError, createTodoNote } from './createTodo';
-import { isCalendarDate, todayLocalISODate } from './dates';
+import { SCHEDULED_DATE_NOTICE, resolveCalendarDate, todayLocalISODate } from './dates';
 import { entityScopeFromFile, entityScopeFromFolder } from './entityScope';
 import { displayFolderPath } from './explorerFolder';
 import { formActions, formTitle, mountForm } from './formModal';
@@ -13,6 +13,7 @@ import {
 	type TemplateSelection,
 } from './noteTemplates';
 import { isUnderTemplatesPath } from './projectIndex';
+import { createTodoNumberAllocator } from './todoNumber';
 import { todoAggregateFolder, todoCreateSeed } from './todoContext';
 import { ownerForNewTodo } from './todoNote';
 
@@ -62,7 +63,7 @@ class NewTodoFieldsModal extends Modal {
 			.setName('Scheduled')
 			.addText((text) =>
 				text
-					.setPlaceholder('YYYY-MM-DD')
+					.setPlaceholder('YYYY-MM-DD or +5')
 					.setValue(this.scheduled)
 					.onChange((value) => {
 						this.scheduled = value;
@@ -118,9 +119,9 @@ class NewTodoFieldsModal extends Modal {
 			return;
 		}
 		const scheduledRaw = this.scheduled.trim();
-		let scheduled: string | null = scheduledRaw || null;
-		if (scheduled && !isCalendarDate(scheduled)) {
-			new Notice('Scheduled date must be a real YYYY-MM-DD date or empty.');
+		const scheduled = scheduledRaw ? resolveCalendarDate(scheduledRaw) : null;
+		if (scheduledRaw && !scheduled) {
+			new Notice(SCHEDULED_DATE_NOTICE);
 			return;
 		}
 		if (this.folderPath === null) {
@@ -138,6 +139,24 @@ class NewTodoFieldsModal extends Modal {
 		this.close();
 		this.onSubmit({ title, scheduled, folder, noteTemplate });
 	}
+}
+
+const todoAllocators = new WeakMap<MuseProjectsPlugin, () => Promise<number>>();
+
+/** One queue per plugin instance. Create rereads `nextTodoId` from plugin data, then advances it. */
+function todoAllocator(plugin: MuseProjectsPlugin): () => Promise<number> {
+	const existing = todoAllocators.get(plugin);
+	if (existing) return existing;
+	const allocate = createTodoNumberAllocator({
+		read: () => plugin.loadData(),
+		memory: () => plugin.settings.nextTodoId,
+		commit: async (next) => {
+			plugin.settings.nextTodoId = next;
+			await plugin.saveSettings();
+		},
+	});
+	todoAllocators.set(plugin, allocate);
+	return allocate;
 }
 
 function activeMarkdownFile(app: App): TFile | null {
@@ -166,12 +185,7 @@ export async function runNewTodoFlow(
 					owner: seed.owner,
 					folder: fields.folder,
 					noteTemplate: fields.noteTemplate,
-					allocateNumber: async () => {
-						const number = plugin.settings.nextTodoId;
-						plugin.settings.nextTodoId = number + 1;
-						await plugin.saveSettings();
-						return number;
-					},
+					allocateNumber: () => todoAllocator(plugin)(),
 				},
 				templatesPath,
 			);

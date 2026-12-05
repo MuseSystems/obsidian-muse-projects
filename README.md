@@ -81,11 +81,11 @@ Commands are in the command palette. The same creates are on a file-explorer fol
 | **Insert work log heading** | Insert a timestamped heading at the cursor. Bind a hotkey under Settings → Hotkeys. |
 | **Clock in** | Open a time interval on a task. One open interval is allowed in the vault. |
 | **Clock out** | Close the open interval. |
-| **Edit time** | Edit intervals on the active task. |
+| **Edit time** | Edit intervals on the active task. The list opens on the newest stored row. Save keeps the stored order. |
 | **Install starting templates** | Write shipped template files that are missing from the templates folder. |
 | **Repair references** | Rewrite copied organization and project fields from owner links that still resolve. |
 
-**Settings → Muse Projects** holds the templates path, report formats, the to-do counter, the work log heading, subordinate code prefixes, and the default for new tasks that are also to-dos.
+**Settings → Muse Projects** holds the templates path, report formats, the to-do counter, the work log heading, subordinate code prefixes, the default for new tasks that are also to-dos, and whether mechanical properties are hidden when a Muse note opens. A right-click in that note flips the open view until the view leaves the file.
 
 The daily note is a core Daily Notes template at `<templates path>/daily/daily`. Enable Bases and Daily notes. See [Daily note](docs/daily.md).
 

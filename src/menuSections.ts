@@ -12,6 +12,9 @@ export const PRIMARY_MENU_SECTION = 'muse-projects';
  */
 export const CONTEXT_MENU_SECTION = 'muse-projects-context';
 
+/** Show or hide mechanical properties on the open note. */
+export const PROPERTY_MENU_SECTION = 'muse-projects-properties';
+
 /**
  * Register clock, then the primary creates, then the contextual creates.
  * Obsidian inserts these names before the blank section, which sits above Delete,
@@ -23,5 +26,10 @@ export function placeMenuSections(menu: Menu): void {
 	const sectioned = menu as Menu & {
 		addSections?: (sections: string[]) => void;
 	};
-	sectioned.addSections?.([CLOCK_MENU_SECTION, PRIMARY_MENU_SECTION, CONTEXT_MENU_SECTION]);
+	sectioned.addSections?.([
+		CLOCK_MENU_SECTION,
+		PRIMARY_MENU_SECTION,
+		CONTEXT_MENU_SECTION,
+		PROPERTY_MENU_SECTION,
+	]);
 }

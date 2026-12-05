@@ -20,7 +20,7 @@ import {
 	MSPRJ_TSK_TIME_ENTRIES,
 	MSPRJ_TSK_TITLE,
 } from './constants';
-import { isCalendarDate, todayLocalISODate } from './dates';
+import { SCHEDULED_DATE_NOTICE, resolveCalendarDate, todayLocalISODate } from './dates';
 import { ensureNoteHeadingTitle } from './noteTitle';
 import {
 	NoteTemplateError,
@@ -88,12 +88,10 @@ export async function createTaskNote(
 		throw err;
 	}
 
-	const scheduled =
-		typeof fields.scheduled === 'string' && fields.scheduled.trim()
-			? fields.scheduled.trim()
-			: null;
-	if (scheduled && !isCalendarDate(scheduled)) {
-		throw new CreateTaskError('Scheduled date must be a real YYYY-MM-DD date or empty.');
+	const scheduledText = typeof fields.scheduled === 'string' ? fields.scheduled.trim() : '';
+	const scheduled = scheduledText ? resolveCalendarDate(scheduledText) : null;
+	if (scheduledText && !scheduled) {
+		throw new CreateTaskError(SCHEDULED_DATE_NOTICE);
 	}
 
 	const formats = readCoreTemplateFormats(app);

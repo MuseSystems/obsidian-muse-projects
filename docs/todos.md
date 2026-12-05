@@ -6,7 +6,7 @@ A to-do has no billable flag, no time-entry list, no organization field, and no 
 
 ## Number and file name
 
-Each to-do takes **Next to-do number**, then that setting advances by one. The number is global in the vault. It is stored in `msprj_tdo_code`.
+Each to-do takes **Next to-do number**. Create rereads that value from plugin data first, so a change written to `data.json` while Obsidian is open is the number used, including a number set lower on purpose. A stored value that is not an integer of 1 or greater is ignored and the number already in memory stands. The setting then advances by one. The read is the plugin data file, once per create. The number is global in the vault. It is stored in `msprj_tdo_code`.
 
 The code is `todo-00042`, plus the owning note's own code when it has one. Examples: `todo-00042-muse`, `todo-00042-eng-012`, `todo-00042-eng-012-001`. A copied code such as `msprj_tsk_project_code` is not used. No owner leaves the extra segment off. A document contributes `msprj_doc_code`. A subordinate contributes `msprj_code`.
 
@@ -26,7 +26,7 @@ A blocked-by entry can still name another to-do.
 
 **New To-Do** is on the command palette, on a folder right-click, and on a note right-click. A note or folder under the templates tree does not offer it.
 
-The form asks for a title and a scheduled date. The date defaults to today. Empty is allowed. When `scaffolds/todo/` has a named template besides `default.md`, the form offers it. The vault default is `scaffolds/todo/default.md`, then the built-in note.
+The form asks for a title and a scheduled date. The date defaults to today. Empty is allowed. A value may be `YYYY-MM-DD`, or a whole number of days from today: `5` and `+5` are five days ahead, `-5` is five days back, and `0` is today. The note stores the resulting `YYYY-MM-DD` date. When `scaffolds/todo/` has a named template besides `default.md`, the form offers it. The vault default is `scaffolds/todo/default.md`, then the built-in note.
 
 The folder starts as the containing entity's to-do directory when that folder exists. Otherwise it starts as the entity folder, or the clicked folder when there is no entity. The form can change the folder.
 

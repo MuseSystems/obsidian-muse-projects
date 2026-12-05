@@ -15,6 +15,10 @@ import { runNewTodoFlow } from './newTodoFlow';
 import { ORG_RESOURCES } from './orgResources';
 import { SUBORDINATES } from './subordinates';
 import { ensureMsprjPropertyTypes } from './propertyTypes';
+import {
+	applyOpenMechanicalProperties,
+	startMechanicalPropertyVisibility,
+} from './propertyVisibility';
 import { runRepairReferences } from './repairReferences';
 import { installBundledTemplates, offerBundledTemplates } from './seedTemplates';
 import {
@@ -174,6 +178,7 @@ export default class MuseProjectsPlugin extends Plugin {
 		});
 
 		registerFolderContextMenu(this);
+		startMechanicalPropertyVisibility(this);
 		this.clockWatch = new ClockWatch(this);
 		new ClockStatus(this);
 		this.taskHost = new TaskHost(this);
@@ -196,6 +201,11 @@ export default class MuseProjectsPlugin extends Plugin {
 	}
 
 	onunload() {}
+
+	/** Apply Hide mechanical properties to open notes. A flip on an open view still wins. */
+	applyMechanicalPropertyVisibility(): void {
+		applyOpenMechanicalProperties(this);
+	}
 
 	async loadSettings() {
 		this.settings = normalizeSettings(await this.loadData());

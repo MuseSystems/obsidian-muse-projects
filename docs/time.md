@@ -34,7 +34,9 @@ While a task holds the only open clock, its card border is heavier and the label
 
 **Edit time** requires the active file to be a task. Each row has a civil date, a civil time, and an offset for the start, the same for the end when the row is closed, a note, and delete. A new row is a closed interval. The modal does not create an open interval. That remains **Clock in**.
 
-The fields show the stored civil time and the stored offset. Save writes those values. `end` must be strictly after `start`. Overlaps are allowed. A total that sums intervals counts overlapping time more than once.
+The window lists the last stored interval first, so a long list opens on the newest rows. The heading keeps the stored position, and the top row is the highest number. Save writes the stored order. **Add closed interval** appends a row, which puts it at the top. Delete removes that stored position and leaves the others where they were.
+
+The fields show the stored civil time and the stored offset. A date may also be a whole number of days from today, with the same `5`, `+5`, `-5`, and `0` reading as a scheduled date. Save writes the resulting `YYYY-MM-DD` with the time and offset. `end` must be strictly after `start`. Overlaps are allowed. A total that sums intervals counts overlapping time more than once.
 
 Save writes only when the list on disk still matches the list the modal opened with. If it does not, a notice is shown and nothing is written.
 

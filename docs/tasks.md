@@ -12,7 +12,7 @@ The file name is `task-<code-lower>-<title slug>.md`. Example: `task-eng-012-001
 
 The palette uses the active note when it resolves to a project. Otherwise it asks for a project. A right-click on a folder shows the command when that folder's root contains exactly one project note. A right-click in a project note, or on that note in the file tree, uses that project. The task file is still written in the project folder.
 
-The form asks for a title, a scheduled date, and billable. The scheduled date defaults to today. Empty is allowed. The date must be `YYYY-MM-DD` when it is set. Billable starts from the project's `msprj_prj_billable`.
+The form asks for a title, a scheduled date, and billable. The scheduled date defaults to today. Empty is allowed. A value may be `YYYY-MM-DD`, or a whole number of days from today: `5` and `+5` are five days ahead, `-5` is five days back, and `0` is today. The note stores the resulting `YYYY-MM-DD` date. Billable starts from the project's `msprj_prj_billable`.
 
 `msprj_todo` is not on the form. It is copied from the project's `msprj_prj_task_todo`. Absent on the project means off.
 

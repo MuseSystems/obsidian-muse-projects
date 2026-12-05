@@ -9,7 +9,7 @@ import {
 import { MSPRJ_ARCHETYPE_TASK } from './constants';
 import { formActions, formTitle, mountForm } from './formModal';
 import { CreateTaskError, createTaskNote } from './createTask';
-import { isCalendarDate, todayLocalISODate } from './dates';
+import { SCHEDULED_DATE_NOTICE, resolveCalendarDate, todayLocalISODate } from './dates';
 import type MuseProjectsPlugin from './main';
 import {
 	inheritedTaskTemplateStem,
@@ -91,7 +91,7 @@ class NewTaskFieldsModal extends Modal {
 			.setName('Scheduled')
 			.addText((text) =>
 				text
-					.setPlaceholder('YYYY-MM-DD')
+					.setPlaceholder('YYYY-MM-DD or +5')
 					.setValue(this.scheduled)
 					.onChange((value) => {
 						this.scheduled = value;
@@ -157,9 +157,9 @@ class NewTaskFieldsModal extends Modal {
 		}
 
 		const scheduledRaw = this.scheduled.trim();
-		let scheduled: string | null = scheduledRaw || null;
-		if (scheduled && !isCalendarDate(scheduled)) {
-			new Notice('Scheduled date must be a real YYYY-MM-DD date or empty.');
+		const scheduled = scheduledRaw ? resolveCalendarDate(scheduledRaw) : null;
+		if (scheduledRaw && !scheduled) {
+			new Notice(SCHEDULED_DATE_NOTICE);
 			return;
 		}
 

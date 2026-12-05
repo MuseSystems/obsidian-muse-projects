@@ -7,6 +7,8 @@ import {
 	writeTimeEntriesIfUnchanged,
 } from './clockFlow';
 import { confirmAction } from './confirmModal';
+import { resolveCalendarDate } from './dates';
+import { editTimeDisplayIndexes } from './editTimeOrder';
 import { formRow, mountForm } from './formModal';
 import type MuseProjectsPlugin from './main';
 import { taskNoteFromFile } from './taskNote';
@@ -76,7 +78,7 @@ function stampFields(
 		.setName('Date')
 		.addText((text) =>
 			text
-				.setPlaceholder('YYYY-MM-DD')
+				.setPlaceholder('YYYY-MM-DD or +5')
 				.setValue(date)
 				.onChange((value) => assign('date', value)),
 		);
@@ -96,6 +98,11 @@ function stampFields(
 				.setValue(offset)
 				.onChange((value) => assign('offset', value)),
 		);
+}
+
+/** A calendar date, or a day offset resolved from today. Other text is left for the stamp check. */
+function stampDate(raw: string): string {
+	return resolveCalendarDate(raw) ?? raw.trim();
 }
 
 function closedDraft(): ClosedDraft {
@@ -152,7 +159,9 @@ class EditTimeModal extends Modal {
 			body.createEl('p', { cls: 'msprj-time-empty', text: 'No intervals.' });
 		}
 
-		this.rows.forEach((row, index) => {
+		for (const index of editTimeDisplayIndexes(this.rows.length)) {
+			const row = this.rows[index];
+			if (!row) continue;
 			const block = body.createDiv({ cls: 'msprj-time-interval' });
 			const head = block.createDiv({ cls: 'msprj-time-interval-head' });
 			const title = row.end === null ? `Interval ${index + 1} (open)` : `Interval ${index + 1}`;
@@ -191,7 +200,7 @@ class EditTimeModal extends Modal {
 					row.note = value;
 				}),
 			);
-		});
+		}
 
 		new ButtonComponent(footer)
 			.setButtonText('Add closed interval')
@@ -219,6 +228,7 @@ class EditTimeModal extends Modal {
 			});
 	}
 
+	/** File order. The window draws the last row first. This walk is what save writes. */
 	private build(): { ok: true; entries: TimeEntry[] } | { ok: false; reason: string } {
 		const entries: TimeEntry[] = [];
 		let openCount = 0;
@@ -228,13 +238,13 @@ class EditTimeModal extends Modal {
 				return { ok: false, reason: `Interval ${index + 1} is missing.` };
 			}
 			const label = `Interval ${index + 1}`;
-			const start = composeStamp(row.startDate, row.startTime, row.startOffset);
+			const start = composeStamp(stampDate(row.startDate), row.startTime, row.startOffset);
 			if (!start) {
 				return { ok: false, reason: `${label} start is not a stamp.` };
 			}
 			let end: string | null = null;
 			if (row.end) {
-				const parsedEnd = composeStamp(row.end.date, row.end.time, row.end.offset);
+				const parsedEnd = composeStamp(stampDate(row.end.date), row.end.time, row.end.offset);
 				if (!parsedEnd) {
 					return { ok: false, reason: `${label} end is not a stamp.` };
 				}

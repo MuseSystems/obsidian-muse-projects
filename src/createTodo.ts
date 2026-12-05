@@ -14,7 +14,7 @@ import {
 	MSPRJ_TODO,
 	MSPRJ_TODO_ID_PAD,
 } from './constants';
-import { isCalendarDate, todayLocalISODate } from './dates';
+import { SCHEDULED_DATE_NOTICE, resolveCalendarDate, todayLocalISODate } from './dates';
 import { ensureNoteHeadingTitle } from './noteTitle';
 import {
 	NoteTemplateError,
@@ -64,12 +64,10 @@ export async function createTodoNote(
 		throw new CreateTodoError('To-do title needs a letter or digit for the file name.');
 	}
 
-	const scheduled =
-		typeof fields.scheduled === 'string' && fields.scheduled.trim()
-			? fields.scheduled.trim()
-			: null;
-	if (scheduled && !isCalendarDate(scheduled)) {
-		throw new CreateTodoError('Scheduled date must be a real YYYY-MM-DD date or empty.');
+	const scheduledText = typeof fields.scheduled === 'string' ? fields.scheduled.trim() : '';
+	const scheduled = scheduledText ? resolveCalendarDate(scheduledText) : null;
+	if (scheduledText && !scheduled) {
+		throw new CreateTodoError(SCHEDULED_DATE_NOTICE);
 	}
 
 	let raw: string;

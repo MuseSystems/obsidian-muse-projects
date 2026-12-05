@@ -29,6 +29,7 @@ import {
 	templatesPathCharacterNotice,
 	type TemplateSeedRecord,
 } from './templateSeedPlan';
+import { hideMechanicalPropertiesEnabled } from './propertyVisibilityPlan';
 import { taskTodoEnabled } from './taskTodo';
 import { SUBORDINATES } from './subordinates';
 import {
@@ -77,8 +78,9 @@ export interface MuseProjectsSettings {
 	 */
 	clockFormat: ClockFormat;
 	/**
-	 * Next global to-do number. Create takes this value, then advances it by one.
+	 * Next global to-do number. Create rereads the stored value, takes it, then advances it by one.
 	 * File names pad it to five digits (`todo-00042`).
+	 * A stored value that is not an integer of 1 or greater is ignored and the in-memory number stands.
 	 */
 	nextTodoId: number;
 	/**
@@ -107,6 +109,12 @@ export interface MuseProjectsSettings {
 	/** The operator skipped the first-run folder prompt. Settings can install later. */
 	templateInstallDeclined: boolean;
 	/**
+	 * When true, opening a Muse note hides mechanical properties in the properties block.
+	 * Names, codes, owner, status, and dates stay. Off when unset.
+	 * A right-click on the open note flips that view until the view leaves the file.
+	 */
+	hideMechanicalProperties: boolean;
+	/**
 	 * Templates roots for which the old top-level archetype folders were named
 	 * as no longer read. One entry per root. A new root can be named once.
 	 */
@@ -133,6 +141,7 @@ export const DEFAULT_SETTINGS: MuseProjectsSettings = {
 	workLogDateFormat: DEFAULT_WORK_LOG_DATE_FORMAT,
 	updateInstalledTemplates: false,
 	templateInstallDeclined: false,
+	hideMechanicalProperties: false,
 	legacyTemplateNoticeRoots: [],
 	templateSeeds: {},
 };
@@ -159,6 +168,7 @@ export function normalizeSettings(stored: unknown): MuseProjectsSettings {
 		workLogDateFormat: parseWorkLogDateFormat(record.workLogDateFormat),
 		updateInstalledTemplates: seed.updateInstalledTemplates,
 		templateInstallDeclined: seed.templateInstallDeclined,
+		hideMechanicalProperties: hideMechanicalPropertiesEnabled(record.hideMechanicalProperties),
 		legacyTemplateNoticeRoots: normalizeLegacyTemplateNoticeRoots(
 			record.legacyTemplateNoticeRoots,
 		),
@@ -246,6 +256,19 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
+			.setName('Hide mechanical properties')
+			.setDesc(
+				'When on, opening a Muse note hides machinery in the properties block. Titles, codes, owner, status, and dates stay. Right-click the open note to flip that view until it leaves the note. Off is the default.',
+			)
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.settings.hideMechanicalProperties).onChange(async (value) => {
+					this.plugin.settings.hideMechanicalProperties = value;
+					await this.plugin.saveSettings();
+					this.plugin.applyMechanicalPropertyVisibility();
+				}),
+			);
+
+		new Setting(containerEl)
 			.setName('Standard week start')
 			.setDesc(
 				'Week used by reports that span organizations. An organization report uses that organization’s week start. Monday–Sunday, Sunday–Saturday, or Saturday–Friday. Monday–Sunday is the default when this is unset.',
@@ -317,7 +340,7 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Next to-do number')
 			.setDesc(
-				'The next to-do takes this number, then the setting advances by one. The file name pads it to five digits.',
+				'The next to-do rereads this stored number, takes it, then advances it by one. The file name pads it to five digits.',
 			)
 			.addText((text) => {
 				text
