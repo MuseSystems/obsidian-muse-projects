@@ -1,5 +1,10 @@
 import { parseStamp } from './stamps';
-import { openEntry, type TimeEntry, type TimeEntryRead } from './timeEntries';
+import { openEntry, todoHeadingText, type TimeEntry, type TimeEntryRead } from './timeEntries';
+
+export interface ClockTodoRef {
+	code: string;
+	title: string;
+}
 
 /** Close the open interval with this id. The file is left unchanged when the row is gone or the stamp is not later. */
 export function closeOpenInterval(
@@ -22,11 +27,22 @@ export function closeOpenInterval(
 }
 
 /** Append one open interval. Refuses when the list already has one. */
-export function appendOpenInterval(entries: TimeEntry[], stamp: string, code: string): TimeEntryRead {
+export function appendOpenInterval(
+	entries: TimeEntry[],
+	stamp: string,
+	code: string,
+	todo?: ClockTodoRef,
+): TimeEntryRead {
 	if (entries.some((entry) => entry.end === null)) {
 		return { ok: false, reason: `${code} already has an open interval. Nothing written.` };
 	}
-	return { ok: true, entries: [...entries, openEntry(stamp)] };
+	const next = openEntry(stamp);
+	if (todo) {
+		next.ref = todo.code;
+		next.note = todoHeadingText(todo.code, todo.title);
+		next.keyOrder = ['id', 'start', 'end', 'note', 'ref'];
+	}
+	return { ok: true, entries: [...entries, next] };
 }
 
 export function notBeforeMessage(code: string, start: string, stamp: string): string {

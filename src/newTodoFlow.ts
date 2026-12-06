@@ -144,6 +144,10 @@ class NewTodoFieldsModal extends Modal {
 const todoAllocators = new WeakMap<MuseProjectsPlugin, () => Promise<number>>();
 
 /** One queue per plugin instance. Create rereads `nextTodoId` from plugin data, then advances it. */
+export function allocateTodoNumber(plugin: MuseProjectsPlugin): Promise<number> {
+	return todoAllocator(plugin)();
+}
+
 function todoAllocator(plugin: MuseProjectsPlugin): () => Promise<number> {
 	const existing = todoAllocators.get(plugin);
 	if (existing) return existing;

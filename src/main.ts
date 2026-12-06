@@ -12,6 +12,7 @@ import { documentFlowContextFromNote, runNewDocumentFlow } from './newDocumentFl
 import { runNewOrgResourceFlow } from './newOrgResourceFlow';
 import { runNewSubordinateFlow } from './newSubordinateFlow';
 import { runNewTodoFlow } from './newTodoFlow';
+import { registerOutsideCreate } from './outsideCreate';
 import { ORG_RESOURCES } from './orgResources';
 import { SUBORDINATES } from './subordinates';
 import { ensureMsprjPropertyTypes } from './propertyTypes';
@@ -178,6 +179,7 @@ export default class MuseProjectsPlugin extends Plugin {
 		});
 
 		registerFolderContextMenu(this);
+		registerOutsideCreate(this);
 		startMechanicalPropertyVisibility(this);
 		this.clockWatch = new ClockWatch(this);
 		new ClockStatus(this);

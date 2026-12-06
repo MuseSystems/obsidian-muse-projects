@@ -133,9 +133,43 @@ export function stampNow(now: Date = new Date()): string {
 	);
 }
 
+/**
+ * Expand an edit-modal clock time to `HH:mm:ss`.
+ * Each present segment must be exactly two digits.
+ * `14` becomes `14:00:00`. `14:15` becomes `14:15:00`. `14:15:30` stays.
+ * A one-digit segment, including `9` and `14:5`, is null.
+ */
+export function expandClockTime(raw: string): string | null {
+	const text = raw.trim();
+	const hourOnly = /^(\d{2})$/.exec(text);
+	if (hourOnly?.[1]) {
+		const hour = Number(hourOnly[1]);
+		if (hour > 23) return null;
+		return `${hourOnly[1]}:00:00`;
+	}
+	const hourMinute = /^(\d{2}):(\d{2})$/.exec(text);
+	if (hourMinute?.[1] && hourMinute[2]) {
+		const hour = Number(hourMinute[1]);
+		const minute = Number(hourMinute[2]);
+		if (hour > 23 || minute > 59) return null;
+		return `${hourMinute[1]}:${hourMinute[2]}:00`;
+	}
+	const full = /^(\d{2}):(\d{2}):(\d{2})$/.exec(text);
+	if (full?.[1] && full[2] && full[3]) {
+		const hour = Number(full[1]);
+		const minute = Number(full[2]);
+		const second = Number(full[3]);
+		if (hour > 23 || minute > 59 || second > 59) return null;
+		return `${full[1]}:${full[2]}:${full[3]}`;
+	}
+	return null;
+}
+
 /** Build a canonical stamp from the edit-modal fields. */
 export function composeStamp(date: string, time: string, offset: string): ParsedStamp | null {
-	return parseStamp(`${date.trim()}T${time.trim()}${offset.trim()}`);
+	const expanded = expandClockTime(time);
+	if (!expanded) return null;
+	return parseStamp(`${date.trim()}T${expanded}${offset.trim()}`);
 }
 
 /** Elapsed instant, as h:mm:ss. Hours are not wrapped. Negative spans read as 0:00:00. */

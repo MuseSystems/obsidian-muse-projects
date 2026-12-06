@@ -1,4 +1,10 @@
 import { App, Notice, TFile } from 'obsidian';
+import type MuseProjectsPlugin from './main';
+import {
+	askAboutOpenTodosOnClose,
+	markControlTaskStatusWrite,
+	takeControlTaskStatusWrite,
+} from './taskCloseTodos';
 import {
 	MSPRJ_ARCHETYPE,
 	MSPRJ_PRJ_CODE,
@@ -13,7 +19,7 @@ import {
 	isTaskArchetype,
 } from './constants';
 import { isUnderTemplatesPath } from './projectIndex';
-import { nextCycledStatus } from './taskStatuses';
+import { isTerminalStatus, nextCycledStatus } from './taskStatuses';
 import { nearestProjectFile } from './ownershipResolve';
 
 export interface TaskNoteRef {
@@ -120,13 +126,26 @@ export function listTaskNotes(app: App, templatesPath: string): TaskNoteRef[] {
 	return tasks;
 }
 
-export async function writeTaskStatus(app: App, file: TFile, status: string): Promise<void> {
+export async function writeTaskStatus(
+	app: App,
+	file: TFile,
+	status: string,
+	plugin?: MuseProjectsPlugin,
+): Promise<void> {
 	try {
+		let changed = false;
+		if (plugin) markControlTaskStatusWrite(file.path);
 		await app.fileManager.processFrontMatter(file, (fm) => {
 			if (fm[MSPRJ_TSK_STATUS] === status) return;
 			fm[MSPRJ_TSK_STATUS] = status;
+			changed = true;
 		});
+		if (plugin && (!changed || !isTerminalStatus(status))) {
+			takeControlTaskStatusWrite(file.path);
+		}
+		if (plugin && changed) await askAboutOpenTodosOnClose(plugin, file, status);
 	} catch (err) {
+		if (plugin) takeControlTaskStatusWrite(file.path);
 		const message = err instanceof Error ? err.message : String(err);
 		new Notice(message);
 		console.error('Muse Projects: status write failed', err);
@@ -134,14 +153,26 @@ export async function writeTaskStatus(app: App, file: TFile, status: string): Pr
 }
 
 /** Advance `msprj_tsk_status` using the value on disk at write time. */
-export async function cycleTaskStatus(app: App, file: TFile): Promise<void> {
+export async function cycleTaskStatus(
+	app: App,
+	file: TFile,
+	plugin?: MuseProjectsPlugin,
+): Promise<void> {
 	try {
+		let written: string | null = null;
+		if (plugin) markControlTaskStatusWrite(file.path);
 		await app.fileManager.processFrontMatter(file, (fm) => {
 			const next = nextCycledStatus(fm[MSPRJ_TSK_STATUS]);
 			if (fm[MSPRJ_TSK_STATUS] === next) return;
 			fm[MSPRJ_TSK_STATUS] = next;
+			written = next;
 		});
+		if (plugin && (!written || !isTerminalStatus(written))) {
+			takeControlTaskStatusWrite(file.path);
+		}
+		if (plugin && written) await askAboutOpenTodosOnClose(plugin, file, written);
 	} catch (err) {
+		if (plugin) takeControlTaskStatusWrite(file.path);
 		const message = err instanceof Error ? err.message : String(err);
 		new Notice(message);
 		console.error('Muse Projects: status cycle failed', err);

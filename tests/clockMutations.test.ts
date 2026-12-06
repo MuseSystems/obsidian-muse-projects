@@ -12,6 +12,7 @@ function entry(end: string | null, id = '3f1c0a5e-7b14-4d2a-8c91-6e0b4a2d91f7'):
 		start: START,
 		end,
 		note: '',
+		ref: '',
 		extra: {},
 		keyOrder: ['id', 'start', 'end', 'note'],
 	};
@@ -41,5 +42,15 @@ test('appending an open interval refuses a list that already has one', () => {
 		assert.equal(added.entries.length, 2);
 		assert.equal(added.entries[1]?.end, null);
 		assert.equal(added.entries[1]?.start, END);
+		assert.equal(added.entries[1]?.ref, '');
+	}
+	const fromTodo = appendOpenInterval([entry(END)], END, 'ENG-00001', {
+		code: 'todo-00003-learn',
+		title: 'tour and write-up',
+	});
+	assert.equal(fromTodo.ok, true);
+	if (fromTodo.ok) {
+		assert.equal(fromTodo.entries[1]?.ref, 'todo-00003-learn');
+		assert.equal(fromTodo.entries[1]?.note, 'todo-00003-learn - tour and write-up');
 	}
 });

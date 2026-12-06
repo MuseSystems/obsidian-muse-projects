@@ -32,6 +32,7 @@ const REQUIRED_TEMPLATES = [
 	'bases/organization.base',
 	'bases/project.base',
 	'bases/projects.base',
+	'bases/stale.base',
 	'bases/tasks.base',
 	'daily/daily.md',
 	'scaffolds/contact/default.md',
@@ -680,11 +681,31 @@ test('catalog bases list the vault and are not embedded', () => {
 	const readme = BUNDLED_TEMPLATES.find((file) => file.path === 'README.md');
 	assert.equal(readme?.content.includes('bases/tasks.base'), true);
 	assert.equal(readme?.content.includes('bases/projects.base'), true);
+	assert.equal(readme?.content.includes('bases/stale.base'), true);
 	for (const file of BUNDLED_TEMPLATES) {
 		if (!file.path.startsWith('scaffolds/') && file.path !== 'daily/daily.md') continue;
 		assert.equal(file.content.includes('bases/tasks.base'), false, file.path);
 		assert.equal(file.content.includes('bases/projects.base'), false, file.path);
+		assert.equal(file.content.includes('bases/stale.base'), false, file.path);
 	}
+
+	const stale = BUNDLED_TEMPLATES.find((file) => file.path === 'bases/stale.base');
+	assert.equal(stale?.content.includes('this.'), false);
+	assert.equal(stale?.content.includes('file.backlinks'), true);
+	assert.equal((stale?.content ?? '').includes('{{msprj_templates_path}}'), true);
+	const staleParsed = parse(renderInstallTokens(stale?.content ?? '', root)) as {
+		filters?: { and?: unknown[] };
+		views?: { name?: string; type?: string }[];
+	};
+	assert.deepEqual(
+		staleParsed.views?.map((view) => view.name),
+		['Open to-dos on closed tasks', 'Stale open tasks', 'Scheduled or due over 14 days'],
+	);
+	assert.equal(
+		staleParsed.views?.every((view) => view.type === 'msprj-task-cards'),
+		true,
+	);
+	assert.equal(staleParsed.filters?.and?.includes(`!file.inFolder("${root}")`), true);
 
 	const tasksParsed = parse(renderInstallTokens(tasks?.content ?? '', root)) as {
 		filters?: { and?: unknown[] };

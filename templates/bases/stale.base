@@ -1,0 +1,81 @@
+filters:
+  and:
+    - or:
+        - msprj_archetype == "task"
+        - msprj_archetype == "todo"
+    - '!file.inFolder("{{msprj_templates_path}}")'
+formulas:
+  noteStatus: if(msprj_archetype == "todo", msprj_tdo_status, msprj_tsk_status)
+  noteScheduled: if(msprj_archetype == "todo", msprj_tdo_scheduled, msprj_tsk_scheduled)
+  noteDue: if(msprj_archetype == "todo", msprj_tdo_due, msprj_tsk_due)
+  noteCode: if(msprj_archetype == "todo", msprj_tdo_code, msprj_tsk_code)
+  ownerFile: if(msprj_owner.isEmpty(), null, file(msprj_owner.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")))
+  ownerTaskClosed: formula.ownerFile != null && formula.ownerFile.properties.msprj_archetype == "task" && (formula.ownerFile.properties.msprj_tsk_status == "done" || formula.ownerFile.properties.msprj_tsk_status == "cancelled")
+  hasRecentTime: msprj_archetype == "task" && msprj_tsk_time_entries.isEmpty() != true && list(msprj_tsk_time_entries).filter(!value.end || date(value.end) >= (today() - "14 days")).length > 0
+  hasOpenOrRecentTodo: file.backlinks.filter(value.asFile() != null && value.asFile().properties.msprj_archetype == "todo" && file(value.asFile().properties.msprj_owner.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")) != null && file(value.asFile().properties.msprj_owner.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "")).path == file.path && ((value.asFile().properties.msprj_tdo_status != "done" && value.asFile().properties.msprj_tdo_status != "cancelled") || (value.asFile().properties.msprj_tdo_completed.isEmpty() != true && date(value.asFile().properties.msprj_tdo_completed) >= (today() - "14 days")))).length > 0
+  scheduledStale: formula.noteScheduled.isEmpty() != true && date(formula.noteScheduled) < (today() - "14 days")
+  dueStale: formula.noteDue.isEmpty() != true && date(formula.noteDue) < (today() - "14 days")
+properties:
+  formula.noteStatus:
+    displayName: Status
+  formula.noteCode:
+    displayName: Code
+  formula.noteDue:
+    displayName: Due
+  formula.noteScheduled:
+    displayName: Scheduled
+views:
+  - type: msprj-task-cards
+    name: Open to-dos on closed tasks
+    filters:
+      and:
+        - msprj_archetype == "todo"
+        - formula.noteStatus != "done"
+        - formula.noteStatus != "cancelled"
+        - formula.ownerTaskClosed
+    order:
+      - formula.noteCode
+      - formula.noteStatus
+      - formula.noteDue
+      - formula.noteScheduled
+    sort:
+      - property: formula.noteCode
+        direction: ASC
+  - type: msprj-task-cards
+    name: Stale open tasks
+    filters:
+      and:
+        - msprj_archetype == "task"
+        - formula.noteStatus != "done"
+        - formula.noteStatus != "cancelled"
+        - formula.hasRecentTime != true
+        - formula.hasOpenOrRecentTodo != true
+    order:
+      - formula.noteCode
+      - formula.noteStatus
+      - formula.noteDue
+      - formula.noteScheduled
+    sort:
+      - property: formula.noteCode
+        direction: ASC
+  - type: msprj-task-cards
+    name: Scheduled or due over 14 days
+    filters:
+      and:
+        - formula.noteStatus != "done"
+        - formula.noteStatus != "cancelled"
+        - or:
+            - formula.scheduledStale
+            - formula.dueStale
+    order:
+      - formula.noteCode
+      - formula.noteStatus
+      - formula.noteDue
+      - formula.noteScheduled
+    sort:
+      - property: formula.noteDue
+        direction: ASC
+      - property: formula.noteScheduled
+        direction: ASC
+      - property: formula.noteCode
+        direction: ASC

@@ -37,6 +37,29 @@ test('leaving a terminal status clears the date, and other moves leave it', () =
 	assert.equal(completionValueAfterStatusChange('done', ' custom ', TODAY), null);
 });
 
+test('a completed date written with the status is kept, and an unchanged date stamps today', () => {
+	assert.equal(
+		completionValueAfterStatusChange('backlog', 'done', TODAY, '2026-11-14', null),
+		undefined,
+	);
+	assert.equal(
+		completionValueAfterStatusChange('backlog', 'done', TODAY, null, null),
+		TODAY,
+	);
+	assert.equal(
+		completionValueAfterStatusChange('backlog', 'done', TODAY, '2026-11-10', '2026-11-10'),
+		TODAY,
+	);
+	assert.equal(
+		completionValueAfterStatusChange('done', 'cancelled', TODAY, '2026-11-10', '2026-11-10'),
+		TODAY,
+	);
+	assert.equal(
+		completionValueAfterStatusChange('done', 'cancelled', TODAY, '2026-11-14', '2026-11-10'),
+		undefined,
+	);
+});
+
 test('a completion write is skipped when the stored calendar day already matches', () => {
 	assert.equal(completedDateNeedsWrite('2026-11-15', TODAY), false);
 	assert.equal(completedDateNeedsWrite('2026-11-15T00:00:00', TODAY), false);
@@ -83,6 +106,7 @@ test('list sync writes a completion date only for a known status change', () => 
 			previous: 'active',
 			liveStatus: 'done',
 			completed: null,
+			previousCompleted: null,
 			today: TODAY,
 		}),
 		{ completed: TODAY },
@@ -93,6 +117,7 @@ test('list sync writes a completion date only for a known status change', () => 
 			previous: undefined,
 			liveStatus: 'done',
 			completed: null,
+			previousCompleted: null,
 			today: TODAY,
 		}),
 		null,
@@ -103,6 +128,18 @@ test('list sync writes a completion date only for a known status change', () => 
 			previous: 'active',
 			liveStatus: 'active',
 			completed: null,
+			previousCompleted: null,
+			today: TODAY,
+		}),
+		null,
+	);
+	assert.equal(
+		taskListWrites({
+			known: true,
+			previous: 'active',
+			liveStatus: 'done',
+			completed: '2026-11-14',
+			previousCompleted: null,
 			today: TODAY,
 		}),
 		null,

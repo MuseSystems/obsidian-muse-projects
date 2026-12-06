@@ -177,7 +177,7 @@ export function createTaskControl(
 		}
 		const task = taskNoteFromFile(plugin.app, spec.file, plugin.settings.projectTemplatesPath);
 		if (!task) return;
-		void cycleTaskStatus(plugin.app, task.file);
+			void cycleTaskStatus(plugin.app, task.file, plugin);
 	});
 	root.addEventListener('contextmenu', (evt) => {
 		if (!(evt instanceof MouseEvent)) return;
@@ -280,7 +280,7 @@ export function addTaskMenuItems(
 	}
 	if (!options.clockSection) menu.addSeparator();
 	addStatusItems(menu, task.status, (status) => {
-		void writeTaskStatus(plugin.app, task.file, status);
+		void writeTaskStatus(plugin.app, task.file, status, plugin);
 	});
 }
 
@@ -333,7 +333,7 @@ export function addTodoMenuItems(
 			item.setTitle(holds ? 'Clock out' : 'Clock in');
 			item.setIcon(holds ? 'square' : 'play');
 			item.onClick(() => {
-				void runTaskClock(plugin, owner);
+				void runTaskClock(plugin, owner, { code: todo.code, title: todo.title });
 			});
 		});
 	}

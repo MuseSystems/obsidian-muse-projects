@@ -29,6 +29,7 @@ interface DraftRow {
 	/** Null marks the open interval. New rows are closed. */
 	end: ClosedDraft | null;
 	note: string;
+	ref: string;
 	extra: Record<string, unknown>;
 	keyOrder: string[];
 }
@@ -46,6 +47,7 @@ function draftFromEntry(entry: TimeEntry): DraftRow | null {
 			startOffset: start.offset,
 			end: null,
 			note: entry.note,
+			ref: entry.ref,
 			extra: entry.extra,
 			keyOrder: entry.keyOrder,
 		};
@@ -61,6 +63,7 @@ function draftFromEntry(entry: TimeEntry): DraftRow | null {
 		startOffset: start.offset,
 		end: { date: end.date, time: end.time, offset: end.offset },
 		note: entry.note,
+		ref: entry.ref,
 		extra: entry.extra,
 		keyOrder: entry.keyOrder,
 	};
@@ -86,7 +89,7 @@ function stampFields(
 		.setName('Time')
 		.addText((text) =>
 			text
-				.setPlaceholder('HH:mm:ss')
+				.setPlaceholder('HH:mm:ss or 14:15')
 				.setValue(time)
 				.onChange((value) => assign('time', value)),
 		);
@@ -128,6 +131,7 @@ class EditTimeModal extends Modal {
 			start: entry.start,
 			end: entry.end,
 			note: entry.note,
+			ref: entry.ref,
 			extra: JSON.parse(JSON.stringify(entry.extra)) as Record<string, unknown>,
 			keyOrder: [...entry.keyOrder],
 		}));
@@ -193,6 +197,14 @@ class EditTimeModal extends Modal {
 				});
 			}
 
+			const ref = formRow(block);
+			ref.addClass('is-single');
+			new Setting(ref).setName('Ref').addText((text) =>
+				text.setValue(row.ref).onChange((value) => {
+					row.ref = value;
+				}),
+			);
+
 			const note = formRow(block);
 			note.addClass('is-single');
 			new Setting(note).setName('Note').addText((text) =>
@@ -212,6 +224,7 @@ class EditTimeModal extends Modal {
 					startOffset: currentOffsetString(),
 					end: closedDraft(),
 					note: '',
+					ref: '',
 					extra: {},
 					keyOrder: ['id', 'start', 'end', 'note'],
 				});
@@ -263,8 +276,9 @@ class EditTimeModal extends Modal {
 				start: start.canonical,
 				end,
 				note: row.note,
+				ref: row.ref.trim(),
 				extra: row.extra,
-				keyOrder: row.keyOrder,
+				keyOrder: row.ref.trim() && !row.keyOrder.includes('ref') ? [...row.keyOrder, 'ref'] : row.keyOrder,
 			});
 		}
 		return { ok: true, entries };

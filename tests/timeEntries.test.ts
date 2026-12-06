@@ -18,6 +18,7 @@ function entry(partial: Pick<TimeEntry, 'start' | 'end'> & Partial<TimeEntry>): 
 		start: partial.start,
 		end: partial.end,
 		note: partial.note ?? '',
+		ref: partial.ref ?? '',
 		extra: partial.extra ?? {},
 		keyOrder: partial.keyOrder ?? ['id', 'start', 'end', 'note'],
 	};
@@ -134,6 +135,33 @@ test('a duplicate id is replaced on the later row, and a non-UUID is replaced', 
 	assert.notEqual(prepared.entries[1]?.id, KEPT);
 	assert.match(prepared.entries[2]?.id ?? '', /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 	assert.notEqual(prepared.entries[2]?.id, prepared.entries[1]?.id);
+});
+
+test('a ref key survives a read and a yaml write, and an empty ref is omitted', () => {
+	const raw = [
+		{
+			id: 'aaaaaaaa',
+			start: START,
+			end: END,
+			note: 'todo-00003-learn - tour and write-up',
+			ref: 'todo-00003-learn',
+		},
+	];
+	const read = readTimeEntries(raw);
+	assert.equal(read.ok, true);
+	if (!read.ok) return;
+	assert.equal(read.entries[0]?.ref, 'todo-00003-learn');
+	assert.deepEqual(entriesToYaml(read.entries), raw);
+
+	const cleared = read.entries.map((entry) => ({ ...entry, ref: '' }));
+	assert.deepEqual(entriesToYaml(cleared), [
+		{
+			id: 'aaaaaaaa',
+			start: START,
+			end: END,
+			note: 'todo-00003-learn - tour and write-up',
+		},
+	]);
 });
 
 test('equality sees an end that changed, which is the stale-save case', () => {

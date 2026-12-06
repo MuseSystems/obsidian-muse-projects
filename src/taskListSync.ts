@@ -1,8 +1,9 @@
-import { Plugin, TFile } from 'obsidian';
+import { Notice, Plugin, TFile } from 'obsidian';
 import {
 	MSPRJ_ARCHETYPE,
 	MSPRJ_TDO_COMPLETED,
 	MSPRJ_TDO_STATUS,
+	MSPRJ_TSK_CODE,
 	MSPRJ_TSK_COMPLETED,
 	MSPRJ_TSK_STATUS,
 	isTaskArchetype,
@@ -15,8 +16,11 @@ import {
 	completedDateNeedsWrite,
 	completionValueAfterStatusChange,
 	statusText,
+	storedDate,
 	taskListWrites,
 } from './taskListFields';
+import { isTerminalStatus } from './taskStatuses';
+import { openTodosOwnedBy, takeControlTaskStatusWrite } from './taskCloseTodos';
 
 /**
  * Stamp completion dates when a task or to-do changes status.
@@ -27,12 +31,14 @@ import {
  */
 export function startTaskListSync(plugin: Plugin, templatesPath: () => string): void {
 	const statusByPath = new Map<string, string>();
+	const completedByPath = new Map<string, string | null>();
 	const pending = new Set<string>();
 	const tail = new Map<string, Promise<void>>();
 	let ready = false;
 
 	const forget = (path: string) => {
 		statusByPath.delete(path);
+		completedByPath.delete(path);
 		pending.delete(path);
 	};
 
@@ -52,6 +58,10 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 			if (status !== undefined) {
 				statusByPath.set(file.path, status);
 				statusByPath.delete(oldPath);
+			}
+			if (completedByPath.has(oldPath)) {
+				completedByPath.set(file.path, completedByPath.get(oldPath) ?? null);
+				completedByPath.delete(oldPath);
 			}
 			if (pending.delete(oldPath)) pending.add(file.path);
 		}),
@@ -98,9 +108,11 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 			if (isTaskFile(file)) {
 				const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
 				statusByPath.set(file.path, statusText(fm?.[MSPRJ_TSK_STATUS]));
+				completedByPath.set(file.path, storedDate(fm?.[MSPRJ_TSK_COMPLETED]));
 			} else if (isTodoFile(file)) {
 				const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
 				statusByPath.set(file.path, statusText(fm?.[MSPRJ_TDO_STATUS]));
+				completedByPath.set(file.path, storedDate(fm?.[MSPRJ_TDO_COMPLETED]));
 			}
 		}
 	}
@@ -148,18 +160,27 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 		const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
 		if (!fm) return;
 		const cacheStatus = statusText(fm[MSPRJ_TSK_STATUS]);
+		const previousStatus = statusByPath.get(file.path);
+		const enteredTerminal =
+			statusByPath.has(file.path) &&
+			previousStatus !== cacheStatus &&
+			isTerminalStatus(cacheStatus);
 		const preview = taskListWrites({
 			known: statusByPath.has(file.path),
-			previous: statusByPath.get(file.path),
+			previous: previousStatus,
 			liveStatus: cacheStatus,
 			completed: fm[MSPRJ_TSK_COMPLETED],
+			previousCompleted: completedByPath.get(file.path),
 			today: todayLocalISODate(),
 		});
 		if (!preview) {
 			statusByPath.set(file.path, cacheStatus);
+			completedByPath.set(file.path, storedDate(fm[MSPRJ_TSK_COMPLETED]));
+			if (enteredTerminal) noticeOpenTodos(file, previousStatus, cacheStatus);
 			return;
 		}
 		let appliedStatus: string | null = null;
+		let appliedCompleted: string | null | undefined;
 		try {
 			await plugin.app.fileManager.processFrontMatter(file, (live) => {
 				if (!isTaskArchetype(live[MSPRJ_ARCHETYPE])) return;
@@ -169,31 +190,46 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 					previous: statusByPath.get(file.path),
 					liveStatus,
 					completed: live[MSPRJ_TSK_COMPLETED],
+					previousCompleted: completedByPath.get(file.path),
 					today: todayLocalISODate(),
 				});
 				appliedStatus = liveStatus;
 				if (write) applyTaskListWrite(live, write);
+				appliedCompleted =
+					write?.completed !== undefined ? write.completed : storedDate(live[MSPRJ_TSK_COMPLETED]);
 			});
 			if (appliedStatus !== null) statusByPath.set(file.path, appliedStatus);
+			if (appliedCompleted !== undefined) completedByPath.set(file.path, appliedCompleted);
+			if (enteredTerminal) noticeOpenTodos(file, previousStatus, cacheStatus);
 		} catch (err) {
 			console.error('Muse Projects: task list sync failed', file.path, err);
 		}
+	}
+
+	function noticeOpenTodos(file: TFile, previousStatus: string | undefined, liveStatus: string): void {
+		if (takeControlTaskStatusWrite(file.path)) return;
+		if (previousStatus === liveStatus || !isTerminalStatus(liveStatus)) return;
+		const open = openTodosOwnedBy(plugin.app, file, templatesPath());
+		if (open.length === 0) return;
+		const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
+		const codeRaw = fm?.[MSPRJ_TSK_CODE];
+		const code = typeof codeRaw === 'string' && codeRaw.trim() ? codeRaw.trim() : file.basename;
+		const noun = open.length === 1 ? 'open to-do remains' : 'open to-dos remain';
+		new Notice(`${open.length} ${noun} on ${code}.`);
 	}
 
 	async function reconcileTodo(file: TFile): Promise<void> {
 		const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
 		if (!fm) return;
 		const cacheStatus = statusText(fm[MSPRJ_TDO_STATUS]);
-		const desired = completionWrite(
-			file.path,
-			cacheStatus,
-			fm[MSPRJ_TDO_COMPLETED],
-		);
+		const desired = completionWrite(file.path, cacheStatus, fm[MSPRJ_TDO_COMPLETED]);
 		if (desired === undefined) {
 			statusByPath.set(file.path, cacheStatus);
+			completedByPath.set(file.path, storedDate(fm[MSPRJ_TDO_COMPLETED]));
 			return;
 		}
 		let appliedStatus: string | null = null;
+		let appliedCompleted: string | null | undefined;
 		try {
 			await plugin.app.fileManager.processFrontMatter(file, (live) => {
 				if (!isTodoArchetype(live[MSPRJ_ARCHETYPE])) return;
@@ -201,8 +237,11 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 				const write = completionWrite(file.path, liveStatus, live[MSPRJ_TDO_COMPLETED]);
 				appliedStatus = liveStatus;
 				if (write !== undefined) live[MSPRJ_TDO_COMPLETED] = write;
+				appliedCompleted =
+					write !== undefined ? write : storedDate(live[MSPRJ_TDO_COMPLETED]);
 			});
 			if (appliedStatus !== null) statusByPath.set(file.path, appliedStatus);
+			if (appliedCompleted !== undefined) completedByPath.set(file.path, appliedCompleted);
 		} catch (err) {
 			console.error('Muse Projects: to-do list sync failed', file.path, err);
 		}
@@ -218,6 +257,8 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 			statusByPath.get(path),
 			liveStatus,
 			todayLocalISODate(),
+			completed,
+			completedByPath.get(path),
 		);
 		if (desired === undefined || !completedDateNeedsWrite(completed, desired)) return undefined;
 		return desired;

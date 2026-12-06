@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	composeStamp,
+	expandClockTime,
 	formatElapsed,
 	formatOffset,
 	parseStamp,
@@ -71,7 +72,33 @@ test('composeStamp trims the edit-modal fields', () => {
 	const parsed = composeStamp(' 2026-11-09 ', ' 09:14:03 ', ' -08:00 ');
 	assert.ok(parsed);
 	assert.equal(parsed.canonical, OFFSET);
-	assert.equal(composeStamp('2026-11-09', '09:14', '-08:00'), null);
+	assert.equal(composeStamp('2026-11-09', '09:14', '-08:00')?.canonical, '2026-11-09T09:14:00-08:00');
+	assert.equal(composeStamp('2026-11-09', '9:14', '-08:00'), null);
+});
+
+test('partial clock times expand when every present segment has two digits', () => {
+	assert.equal(expandClockTime('14'), '14:00:00');
+	assert.equal(expandClockTime(' 09 '), '09:00:00');
+	assert.equal(expandClockTime('14:15'), '14:15:00');
+	assert.equal(expandClockTime('14:05'), '14:05:00');
+	assert.equal(expandClockTime('14:15:30'), '14:15:30');
+	assert.equal(expandClockTime('00:00:00'), '00:00:00');
+});
+
+test('a one-digit segment and an out-of-range time are refused', () => {
+	assert.equal(expandClockTime('9'), null);
+	assert.equal(expandClockTime('14:5'), null);
+	assert.equal(expandClockTime('14:15:5'), null);
+	assert.equal(expandClockTime('24'), null);
+	assert.equal(expandClockTime('14:60'), null);
+	assert.equal(expandClockTime(''), null);
+	assert.equal(expandClockTime('2:30:05 PM'), null);
+});
+
+test('composeStamp accepts a partial time and still requires a stamp offset', () => {
+	const stamp = composeStamp('2026-12-10', '14:15', '-08:00');
+	assert.equal(stamp?.canonical, '2026-12-10T14:15:00-08:00');
+	assert.equal(composeStamp('2026-12-10', '9', '-08:00'), null);
 });
 
 test('stampNow floors to the local whole second and uses the OS offset', () => {

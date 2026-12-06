@@ -8,6 +8,8 @@ export interface TimeEntry {
 	/** Null while the interval is open. */
 	end: string | null;
 	note: string;
+	/** Code of the note this interval refers to. Empty when unset. */
+	ref: string;
 	extra: Record<string, unknown>;
 	keyOrder: string[];
 }
@@ -16,7 +18,7 @@ export type TimeEntryRead =
 	| { ok: true; entries: TimeEntry[] }
 	| { ok: false; reason: string };
 
-const KNOWN_KEYS = new Set(['id', 'start', 'end', 'note']);
+const KNOWN_KEYS = new Set(['id', 'start', 'end', 'note', 'ref']);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -87,6 +89,14 @@ export function readTimeEntries(raw: unknown): TimeEntryRead {
 			note = row.note;
 		}
 
+		let ref = '';
+		if (Object.prototype.hasOwnProperty.call(row, 'ref') && row.ref != null && row.ref !== '') {
+			if (typeof row.ref !== 'string') {
+				return { ok: false, reason: `${label} ref is not text.` };
+			}
+			ref = row.ref;
+		}
+
 		let id = '';
 		if (Object.prototype.hasOwnProperty.call(row, 'id') && row.id != null && row.id !== '') {
 			if (typeof row.id !== 'string') {
@@ -107,6 +117,7 @@ export function readTimeEntries(raw: unknown): TimeEntryRead {
 			start: row.start,
 			end,
 			note,
+			ref,
 			extra,
 			keyOrder: [...keyOrder],
 		});
@@ -169,6 +180,7 @@ export function prepareForWrite(entries: TimeEntry[]): TimeEntryRead {
 			start: start.canonical,
 			end,
 			note: entry.note,
+			ref: entry.ref ?? '',
 			extra: entry.extra,
 			keyOrder: entry.keyOrder.length > 0 ? [...entry.keyOrder] : ['id', 'start', 'end', 'note'],
 		});
@@ -183,6 +195,7 @@ export function openEntry(stamp: string): TimeEntry {
 		start: stamp,
 		end: null,
 		note: '',
+		ref: '',
 		extra: {},
 		keyOrder: ['id', 'start', 'end', 'note'],
 	};
@@ -197,9 +210,14 @@ export function entriesToYaml(entries: TimeEntry[]): Record<string, unknown>[] {
 			end: entry.end,
 			note: entry.note,
 		};
+		if (entry.ref) known.ref = entry.ref;
 		const out: Record<string, unknown> = {};
 		const seen = new Set<string>();
 		for (const key of entry.keyOrder) {
+			if (key === 'ref' && !entry.ref) {
+				seen.add(key);
+				continue;
+			}
 			if (Object.prototype.hasOwnProperty.call(known, key)) {
 				out[key] = known[key];
 			} else if (Object.prototype.hasOwnProperty.call(entry.extra, key)) {
@@ -211,6 +229,9 @@ export function entriesToYaml(entries: TimeEntry[]): Record<string, unknown>[] {
 			if (!seen.has(key)) {
 				out[key] = known[key];
 			}
+		}
+		if (entry.ref && !seen.has('ref')) {
+			out.ref = entry.ref;
 		}
 		for (const [key, value] of Object.entries(entry.extra)) {
 			if (!seen.has(key)) {
@@ -224,4 +245,9 @@ export function entriesToYaml(entries: TimeEntry[]): Record<string, unknown>[] {
 /** True when both reads would write the same list, including extra keys and key order. */
 export function timeEntriesEqual(left: TimeEntry[], right: TimeEntry[]): boolean {
 	return JSON.stringify(entriesToYaml(left)) === JSON.stringify(entriesToYaml(right));
+}
+
+/** Default note text for a to-do, matching the create heading. */
+export function todoHeadingText(code: string, title: string): string {
+	return `${code} - ${title}`;
 }

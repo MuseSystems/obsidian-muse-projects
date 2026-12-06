@@ -81,19 +81,21 @@ Commands are in the command palette. The same creates are on a file-explorer fol
 | **Insert work log heading** | Insert a timestamped heading at the cursor. Bind a hotkey under Settings → Hotkeys. |
 | **Clock in** | Open a time interval on a task. One open interval is allowed in the vault. |
 | **Clock out** | Close the open interval. |
-| **Edit time** | Edit intervals on the active task. The list opens on the newest stored row. Save keeps the stored order. |
+| **Edit time** | Edit intervals on the active task. The list opens on the newest stored row. Save keeps the stored order. Time may be `HH`, `HH:mm`, or `HH:mm:ss`. |
 | **Install starting templates** | Write shipped template files that are missing from the templates folder. |
 | **Repair references** | Rewrite copied organization and project fields from owner links that still resolve. |
 
 **Settings → Muse Projects** holds the templates path, report formats, the to-do counter, the work log heading, subordinate code prefixes, the default for new tasks that are also to-dos, and whether mechanical properties are hidden when a Muse note opens. A right-click in that note flips the open view until the view leaves the file.
 
-The daily note is a core Daily Notes template at `<templates path>/daily/daily`. Enable Bases and Daily notes. See [Daily note](docs/daily.md).
+The daily note is a core Daily Notes template at `<templates path>/daily/daily`. Enable Bases and Daily notes. See [Reporting and Bases](docs/usage/reporting-and-bases.md).
 
-Organization, project, and document layouts embed bases from `<templates path>/bases/`. A view lists that note's folder. Notes already created do not gain the embeds. `tasks.base` and `projects.base` are opened as files and list the vault. See [Templates](docs/templates.md).
+Organization, project, and document layouts embed bases from `<templates path>/bases/`. A view lists that note's folder. Notes already created do not gain the embeds. `tasks.base`, `projects.base`, and `stale.base` are opened as files and list the vault. See [Maintenance](docs/usage/maintenance.md) and [Reporting and Bases](docs/usage/reporting-and-bases.md).
+
+Tasks and to-dos can be created from outside Obsidian with the `muse-projects` URI action or the CLI commands `muse-projects:new-task` and `muse-projects:new-todo`. See [Projects](docs/usage/projects.md) and [Organizations](docs/usage/organizations.md).
 
 Notes are recognized by the frontmatter field `msprj_archetype`, not by the file name.
 
-Details: [docs/README.md](docs/README.md).
+Start with the mental model in [Foundational Ideas](docs/README.md), then [Usage](docs/README.md#usage).
 
 ## Developing
 

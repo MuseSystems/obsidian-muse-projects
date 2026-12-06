@@ -8,7 +8,12 @@ import {
 } from 'obsidian';
 import { MSPRJ_TSK_TIME_ENTRIES } from './constants';
 import type MuseProjectsPlugin from './main';
-import { closeOpenInterval, appendOpenInterval, notBeforeMessage } from './clockMutations';
+import {
+	closeOpenInterval,
+	appendOpenInterval,
+	notBeforeMessage,
+	type ClockTodoRef,
+} from './clockMutations';
 import { parseStamp, stampNow } from './stamps';
 import { listTaskNotes, taskNoteFromFile, type TaskNoteRef } from './taskNote';
 import { owningTaskOfTodo, todoNoteFromFile } from './todoNote';
@@ -234,7 +239,12 @@ class TaskPickModal extends FuzzySuggestModal<TaskNoteRef> {
 	}
 }
 
-async function clockInTo(app: App, target: TaskNoteRef, templatesPath: string): Promise<void> {
+async function clockInTo(
+	app: App,
+	target: TaskNoteRef,
+	templatesPath: string,
+	todo?: ClockTodoRef,
+): Promise<void> {
 	const scan = scanClocks(app, templatesPath);
 	if (scan.opens.length > 1) {
 		noticeWithSkipped(openClockRefusalMessage(scan.opens), scan.unreadable);
@@ -272,7 +282,7 @@ async function clockInTo(app: App, target: TaskNoteRef, templatesPath: string): 
 
 	try {
 		const targetEntries = await loadTimeEntries(app, target.file);
-		const appended = appendOpenInterval(targetEntries, stamp, target.code);
+		const appended = appendOpenInterval(targetEntries, stamp, target.code, todo);
 		if (!appended.ok) {
 			noticeWithSkipped(appended.reason, scan.unreadable);
 			return;
@@ -300,7 +310,7 @@ async function clockInTo(app: App, target: TaskNoteRef, templatesPath: string): 
 
 	try {
 		await updateTimeEntries(app, target.file, (entries) =>
-			appendOpenInterval(entries, stamp, target.code),
+			appendOpenInterval(entries, stamp, target.code, todo),
 		);
 	} catch (err) {
 		const message = err instanceof Error ? err.message : String(err);
@@ -326,7 +336,11 @@ async function clockInTo(app: App, target: TaskNoteRef, templatesPath: string): 
 }
 
 /** Clock out when this task holds the only open clock. Otherwise clock in, which may switch tasks. */
-export async function runTaskClock(plugin: MuseProjectsPlugin, task: TaskNoteRef): Promise<void> {
+export async function runTaskClock(
+	plugin: MuseProjectsPlugin,
+	task: TaskNoteRef,
+	todo?: ClockTodoRef,
+): Promise<void> {
 	const templatesPath = plugin.settings.projectTemplatesPath;
 	const scan = scanClocks(plugin.app, templatesPath);
 	const open = scan.opens.length === 1 ? scan.opens[0] : undefined;
@@ -334,7 +348,7 @@ export async function runTaskClock(plugin: MuseProjectsPlugin, task: TaskNoteRef
 		await runClockOut(plugin);
 		return;
 	}
-	await clockInTo(plugin.app, task, templatesPath);
+	await clockInTo(plugin.app, task, templatesPath, todo);
 }
 
 /** Clock in on the active task, on the task that owns the active to-do, or fuzzy-pick a task. */
@@ -348,12 +362,18 @@ export async function runClockIn(plugin: MuseProjectsPlugin): Promise<void> {
 		return;
 	}
 	if (active && todoNoteFromFile(app, active, templatesPath)) {
+		const todo = todoNoteFromFile(app, active, templatesPath);
 		const owner = owningTaskOfTodo(app, active, templatesPath);
 		if (!owner) {
 			new Notice('This to-do is not owned by a task.');
 			return;
 		}
-		await clockInTo(app, owner, templatesPath);
+		await clockInTo(
+			app,
+			owner,
+			templatesPath,
+			todo ? { code: todo.code, title: todo.title } : undefined,
+		);
 		return;
 	}
 

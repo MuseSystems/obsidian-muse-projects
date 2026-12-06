@@ -58,18 +58,28 @@ export function listFactsFromProject(
 /**
  * Date to write when status changes.
  * Undefined means the completion date stays as it is.
- * A terminal status stamps `today`. Leaving a terminal status clears it.
- * Moving from one terminal status to the other stamps `today` again.
+ * Entering a terminal status stamps `today` when the completed date is empty
+ * or unchanged from before the edit. A date written with the status stays.
+ * Leaving a terminal status clears it.
+ * Moving from one terminal status to the other stamps `today` unless that
+ * same edit set a date.
  */
 export function completionValueAfterStatusChange(
 	previous: unknown,
 	next: unknown,
 	today: string,
+	completed?: unknown,
+	previousCompleted?: unknown,
 ): string | null | undefined {
 	const prev = statusText(previous);
 	const nextText = statusText(next);
 	if (prev === nextText) return undefined;
-	if (isTerminalStatus(nextText)) return today;
+	if (isTerminalStatus(nextText)) {
+		const current = storedDate(completed);
+		const before = storedDate(previousCompleted);
+		if (current === null || current === before) return today;
+		return undefined;
+	}
 	if (isTerminalStatus(prev)) return null;
 	return undefined;
 }
@@ -101,11 +111,18 @@ export function taskListWrites(args: {
 	previous: string | undefined;
 	liveStatus: string;
 	completed: unknown;
+	previousCompleted: unknown;
 	today: string;
 }): TaskListWrite | null {
 	const write: TaskListWrite = {};
 	if (args.known && args.previous !== args.liveStatus) {
-		const desired = completionValueAfterStatusChange(args.previous, args.liveStatus, args.today);
+		const desired = completionValueAfterStatusChange(
+			args.previous,
+			args.liveStatus,
+			args.today,
+			args.completed,
+			args.previousCompleted,
+		);
 		if (desired !== undefined && completedDateNeedsWrite(args.completed, desired)) {
 			write.completed = desired;
 		}
