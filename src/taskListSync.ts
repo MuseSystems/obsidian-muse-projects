@@ -11,6 +11,7 @@ import {
 } from './constants';
 import { todayLocalISODate } from './dates';
 import { isUnderTemplatesPath } from './projectIndex';
+import type { StatusValue } from './statusLists';
 import {
 	applyTaskListWrite,
 	completedDateNeedsWrite,
@@ -29,7 +30,11 @@ import { openTodosOwnedBy, takeControlTaskStatusWrite } from './taskCloseTodos';
  * A later change is a transition. The first sight of a note created after that
  * records its status and does not invent a completion date.
  */
-export function startTaskListSync(plugin: Plugin, templatesPath: () => string): void {
+export function startTaskListSync(
+	plugin: Plugin,
+	templatesPath: () => string,
+	taskTodoStatuses: () => readonly StatusValue[],
+): void {
 	const statusByPath = new Map<string, string>();
 	const completedByPath = new Map<string, string | null>();
 	const pending = new Set<string>();
@@ -161,10 +166,11 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 		if (!fm) return;
 		const cacheStatus = statusText(fm[MSPRJ_TSK_STATUS]);
 		const previousStatus = statusByPath.get(file.path);
+		const statuses = taskTodoStatuses();
 		const enteredTerminal =
 			statusByPath.has(file.path) &&
 			previousStatus !== cacheStatus &&
-			isTerminalStatus(cacheStatus);
+			isTerminalStatus(cacheStatus, statuses);
 		const preview = taskListWrites({
 			known: statusByPath.has(file.path),
 			previous: previousStatus,
@@ -172,6 +178,7 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 			completed: fm[MSPRJ_TSK_COMPLETED],
 			previousCompleted: completedByPath.get(file.path),
 			today: todayLocalISODate(),
+			statuses,
 		});
 		if (!preview) {
 			statusByPath.set(file.path, cacheStatus);
@@ -192,6 +199,7 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 					completed: live[MSPRJ_TSK_COMPLETED],
 					previousCompleted: completedByPath.get(file.path),
 					today: todayLocalISODate(),
+					statuses: taskTodoStatuses(),
 				});
 				appliedStatus = liveStatus;
 				if (write) applyTaskListWrite(live, write);
@@ -208,8 +216,9 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 
 	function noticeOpenTodos(file: TFile, previousStatus: string | undefined, liveStatus: string): void {
 		if (takeControlTaskStatusWrite(file.path)) return;
-		if (previousStatus === liveStatus || !isTerminalStatus(liveStatus)) return;
-		const open = openTodosOwnedBy(plugin.app, file, templatesPath());
+		const statuses = taskTodoStatuses();
+		if (previousStatus === liveStatus || !isTerminalStatus(liveStatus, statuses)) return;
+		const open = openTodosOwnedBy(plugin.app, file, templatesPath(), statuses);
 		if (open.length === 0) return;
 		const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
 		const codeRaw = fm?.[MSPRJ_TSK_CODE];
@@ -259,6 +268,7 @@ export function startTaskListSync(plugin: Plugin, templatesPath: () => string): 
 			todayLocalISODate(),
 			completed,
 			completedByPath.get(path),
+			taskTodoStatuses(),
 		);
 		if (desired === undefined || !completedDateNeedsWrite(completed, desired)) return undefined;
 		return desired;

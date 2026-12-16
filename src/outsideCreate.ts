@@ -1,10 +1,5 @@
-import { Notice, TFile, normalizePath } from 'obsidian';
-import {
-	MSPRJ_ARCHETYPE_TASK,
-	MSPRJ_PRJ_CODE,
-	MSPRJ_TDO_CODE,
-	MSPRJ_TSK_CODE,
-} from './constants';
+import { Notice, TFile, type CliFlags } from 'obsidian';
+import { MSPRJ_ARCHETYPE_TASK, MSPRJ_TDO_CODE, MSPRJ_TSK_CODE } from './constants';
 import { CreateTaskError, createTaskNote } from './createTask';
 import { CreateTodoError, createTodoNote } from './createTodo';
 import { SCHEDULED_DATE_NOTICE, resolveCalendarDate, todayLocalISODate } from './dates';
@@ -17,43 +12,33 @@ import {
 	type TemplateSelection,
 } from './noteTemplates';
 import { allocateTodoNumber, todoFlowContextFromFolder, todoFlowContextFromNote } from './newTodoFlow';
-import { isUnderTemplatesPath, listProjectNotes } from './projectIndex';
+import { createOutsideArchetype } from './outsideArchetypes';
+import {
+	folderPathFromParam,
+	outsideCreateAction,
+	parseBillableFlag,
+	textParam,
+	unknownOutsideActionMessage,
+	type OutsideCreateAction,
+	type OutsideParams,
+} from './outsideParams';
+import { isUnderTemplatesPath } from './projectIndex';
 import { projectNoteFromFile, type ResolvedProject } from './projectResolve';
-import { normalizeProjectCode } from './slug';
+import { ORG_RESOURCES } from './orgResources';
+import { SUBORDINATES } from './subordinates';
+import {
+	markdownFile,
+	projectsWithCode,
+	readFrontmatterCode,
+	resultText,
+	type OutsideCreateResult,
+} from './outsideShared';
 
-export interface OutsideCreateResult {
-	ok: boolean;
-	message: string;
-	path?: string;
-	code?: string;
-}
+export type { OutsideCreateResult };
 
 type ProjectLookup =
 	| { ok: true; project: ResolvedProject }
 	| { ok: false; message: string };
-
-function textParam(params: Record<string, string | undefined>, key: string): string | undefined {
-	const value = params[key];
-	return typeof value === 'string' ? value : undefined;
-}
-
-function markdownFile(plugin: MuseProjectsPlugin, raw: string): TFile | null {
-	const text = raw.trim();
-	if (!text) return null;
-	const direct = plugin.app.vault.getAbstractFileByPath(normalizePath(text));
-	if (direct instanceof TFile) return direct;
-	if (!text.toLowerCase().endsWith('.md')) {
-		const withExt = plugin.app.vault.getAbstractFileByPath(normalizePath(`${text}.md`));
-		if (withExt instanceof TFile) return withExt;
-	}
-	return null;
-}
-
-function folderPathFromParam(raw: string): string {
-	const trimmed = raw.trim().replace(/^\/+/, '');
-	if (!trimmed || raw.trim() === '/') return '';
-	return trimmed;
-}
 
 function scheduledFromParam(
 	raw: string | undefined,
@@ -95,36 +80,13 @@ function billableFromParam(
 	raw: string | undefined,
 	project: ResolvedProject,
 ): { ok: true; value: boolean } | { ok: false; message: string } {
-	if (raw === undefined || !raw.trim()) {
-		if (project.billable === null) {
-			return { ok: false, message: 'Billable is required — choose Billable or Non-billable.' };
-		}
-		return { ok: true, value: project.billable };
+	const parsed = parseBillableFlag(raw);
+	if (!parsed.ok) return parsed;
+	if (parsed.value !== null) return { ok: true, value: parsed.value };
+	if (project.billable === null) {
+		return { ok: false, message: 'Billable is required — choose Billable or Non-billable.' };
 	}
-	const text = raw.trim().toLowerCase();
-	if (text === 'true' || text === 'billable') return { ok: true, value: true };
-	if (text === 'false' || text === 'non-billable' || text === 'nonbillable') {
-		return { ok: true, value: false };
-	}
-	return { ok: false, message: 'Billable must be true or false.' };
-}
-
-function projectsWithCode(
-	plugin: MuseProjectsPlugin,
-	code: string,
-	templatesPath: string,
-): ResolvedProject[] {
-	const target = normalizeProjectCode(code);
-	if (!target) return [];
-	const found: ResolvedProject[] = [];
-	for (const file of listProjectNotes(plugin.app, templatesPath)) {
-		const existing = plugin.app.metadataCache.getFileCache(file)?.frontmatter?.[MSPRJ_PRJ_CODE];
-		if (typeof existing !== 'string') continue;
-		if (normalizeProjectCode(existing) !== target) continue;
-		const project = projectNoteFromFile(plugin.app, file, templatesPath);
-		if (project) found.push(project);
-	}
-	return found;
+	return { ok: true, value: project.billable };
 }
 
 function resolveProject(plugin: MuseProjectsPlugin, raw: string | undefined): ProjectLookup {
@@ -141,15 +103,6 @@ function resolveProject(plugin: MuseProjectsPlugin, raw: string | undefined): Pr
 	if (matches.length > 1) return { ok: false, message: 'Project code is not unique.' };
 	if (matches.length === 1 && matches[0]) return { ok: true, project: matches[0] };
 	return { ok: false, message: 'Project is required.' };
-}
-
-async function codeOf(plugin: MuseProjectsPlugin, file: TFile, key: string): Promise<string> {
-	const cached = plugin.app.metadataCache.getFileCache(file)?.frontmatter?.[key];
-	if (typeof cached === 'string' && cached.trim()) return cached.trim();
-	const text = await plugin.app.vault.read(file);
-	const match = new RegExp(`^${key}:\\s*(.*)$`, 'm').exec(text);
-	if (!match?.[1]) return '';
-	return match[1].trim().replace(/^["']|["']$/g, '');
 }
 
 export async function createTodoOutside(
@@ -204,9 +157,10 @@ export async function createTodoOutside(
 				allocateNumber: () => allocateTodoNumber(plugin),
 			},
 			templatesPath,
+			plugin.settings.taskTodoStatuses,
 		);
 		await plugin.app.workspace.getLeaf(false).openFile(file);
-		const code = await codeOf(plugin, file, MSPRJ_TDO_CODE);
+		const code = await readFrontmatterCode(plugin, file, MSPRJ_TDO_CODE);
 		return {
 			ok: true,
 			message: `Created to-do ${file.basename}`,
@@ -250,9 +204,10 @@ export async function createTaskOutside(
 				noteTemplate: taskTemplate(plugin, project, textParam(params, 'template')),
 			},
 			plugin.settings.projectTemplatesPath.trim(),
+			plugin.settings.taskTodoStatuses,
 		);
 		await plugin.app.workspace.getLeaf(false).openFile(file);
-		const code = await codeOf(plugin, file, MSPRJ_TSK_CODE);
+		const code = await readFrontmatterCode(plugin, file, MSPRJ_TSK_CODE);
 		return {
 			ok: true,
 			message: `Created task ${file.basename}`,
@@ -271,40 +226,28 @@ export async function createTaskOutside(
 	}
 }
 
-function resultText(result: OutsideCreateResult): string {
-	if (!result.ok) return result.message;
-	const code = result.code ? ` ${result.code}` : '';
-	return `${result.message}${code}${result.path ? ` ${result.path}` : ''}`;
-}
-
-function requestedAction(params: Record<string, string | undefined>): string {
-	const named = textParam(params, 'do')?.trim() || textParam(params, 'command')?.trim() || '';
-	if (named) return named;
-	const action = textParam(params, 'action')?.trim() ?? '';
-	if (action === 'new-todo' || action === 'new-task') return action;
-	return '';
-}
-
 async function runOutsideAction(
 	plugin: MuseProjectsPlugin,
 	action: string,
-	params: Record<string, string | undefined>,
+	params: OutsideParams,
 ): Promise<OutsideCreateResult> {
 	if (action === 'new-todo') return createTodoOutside(plugin, params);
 	if (action === 'new-task') return createTaskOutside(plugin, params);
-	return { ok: false, message: 'Unknown action. Use new-todo or new-task.' };
+	const created = await createOutsideArchetype(plugin, action, params);
+	if (created) return created;
+	return { ok: false, message: unknownOutsideActionMessage() };
 }
 
 export function registerOutsideCreate(plugin: MuseProjectsPlugin): void {
 	plugin.registerObsidianProtocolHandler('muse-projects', (params) => {
-		void runOutsideAction(plugin, requestedAction(params), params).then((result) => {
+		void runOutsideAction(plugin, outsideCreateAction(params), params).then((result) => {
 			new Notice(result.message);
 		});
 	});
 
 	if (typeof plugin.registerCliHandler !== 'function') return;
 
-	const flags = {
+	const taskFlags: CliFlags = {
 		title: { value: '<title>', description: 'Title', required: true },
 		owner: { value: '<path>', description: 'Owner note path' },
 		folder: { value: '<path>', description: 'Folder path' },
@@ -313,21 +256,145 @@ export function registerOutsideCreate(plugin: MuseProjectsPlugin): void {
 		billable: { value: '<true|false>', description: 'Billable' },
 		template: { value: '<stem>', description: 'Template stem' },
 	};
-
-	try {
-		plugin.registerCliHandler(
-			'muse-projects:new-todo',
-			'Create a to-do through Muse Projects',
-			flags,
-			async (params) => resultText(await createTodoOutside(plugin, params)),
+	registerCliCommand(plugin, 'new-todo', 'Create a to-do through Muse Projects', taskFlags, (params) =>
+		createTodoOutside(plugin, params),
+	);
+	registerCliCommand(plugin, 'new-task', 'Create a task through Muse Projects', taskFlags, (params) =>
+		createTaskOutside(plugin, params),
+	);
+	for (const command of archetypeCommands()) {
+		registerCliCommand(plugin, command.action, command.description, command.flags, (params) =>
+			createOutsideArchetype(plugin, command.action, params).then((result) => {
+				if (result) return result;
+				return { ok: false, message: unknownOutsideActionMessage() };
+			}),
 		);
-		plugin.registerCliHandler(
-			'muse-projects:new-task',
-			'Create a task through Muse Projects',
-			flags,
-			async (params) => resultText(await createTaskOutside(plugin, params)),
+	}
+}
+
+function registerCliCommand(
+	plugin: MuseProjectsPlugin,
+	action: OutsideCreateAction,
+	description: string,
+	flags: CliFlags,
+	run: (params: OutsideParams) => Promise<OutsideCreateResult>,
+): void {
+	try {
+		plugin.registerCliHandler(`muse-projects:${action}`, description, flags, async (params) =>
+			resultText(await run(params)),
 		);
 	} catch (err) {
-		console.error('Muse Projects: CLI create registration failed', err);
+		console.error(`Muse Projects: CLI create registration failed for ${action}`, err);
 	}
+}
+
+function archetypeCommands(): {
+	action: OutsideCreateAction;
+	description: string;
+	flags: CliFlags;
+}[] {
+	const commands: { action: OutsideCreateAction; description: string; flags: CliFlags }[] = [
+		{
+			action: 'new-organization',
+			description: 'Create an organization through Muse Projects',
+			flags: organizationFlags(),
+		},
+		{
+			action: 'new-project',
+			description: 'Create a project through Muse Projects',
+			flags: projectFlags(),
+		},
+		{
+			action: 'new-document',
+			description: 'Create a document through Muse Projects',
+			flags: documentFlags(),
+		},
+	];
+	for (const kind of ORG_RESOURCES) {
+		commands.push({
+			action: `new-${kind.id}`,
+			description: `Create a ${kind.label.toLowerCase()} through Muse Projects`,
+			flags: placedFlags('Owner note path, or a unique organization or project code'),
+		});
+	}
+	for (const kind of SUBORDINATES) {
+		commands.push({
+			action: `new-${kind.id}`,
+			description: `Create a ${kind.label.toLowerCase()} through Muse Projects`,
+			flags: placedFlags('Owner note path, or a unique document code'),
+		});
+	}
+	return commands;
+}
+
+function organizationFlags(): CliFlags {
+	return {
+		title: { value: '<name>', description: 'Organization name', required: true },
+		name: { value: '<name>', description: 'Alias of title' },
+		code: { value: '<code>', description: 'Unique organization code', required: true },
+		billable: { value: '<true|false>', description: 'Billable', required: true },
+		folder: {
+			value: '<path>',
+			description: "Destination folder. Defaults to the parent organization's folder",
+		},
+		owner: { value: '<path-or-code>', description: 'Parent organization note path or unique code' },
+		folderName: { value: '<name>', description: 'New folder name. Defaults to a slug of the title' },
+		filename: { value: '<file>', description: "Note file name. Defaults to the form's suggestion" },
+		skeleton: { value: '<folder>', description: 'Organization layout. Defaults to the vault default' },
+		projectSkeleton: { value: '<folder>', description: 'Project layout stored for child projects' },
+		taskTemplate: { value: '<stem>', description: 'Task template stored for child projects' },
+		weekStart: { value: '<monday|sunday|saturday>', description: 'Week start. Defaults to the plugin standard' },
+		durationFormat: {
+			value: '<hours-minutes|decimal-hours>',
+			description: 'Duration format. Defaults to the plugin standard',
+		},
+		clockFormat: {
+			value: '<24-hour|12-hour>',
+			description: 'Clock format. Defaults to the plugin standard',
+		},
+	};
+}
+
+function projectFlags(): CliFlags {
+	return {
+		title: { value: '<name>', description: 'Project name', required: true },
+		name: { value: '<name>', description: 'Alias of title' },
+		code: { value: '<code>', description: 'Unique project code', required: true },
+		organization: { value: '<path-or-code>', description: 'Organization note path or unique code' },
+		owner: {
+			value: '<path-or-code>',
+			description: 'Organization or project note path, or a unique code',
+		},
+		folder: { value: '<path>', description: "Destination folder. Defaults to the owner note's folder" },
+		folderName: { value: '<name>', description: 'New folder name. Defaults to a slug of the title' },
+		filename: { value: '<file>', description: "Note file name. Defaults to the form's suggestion" },
+		billable: { value: '<true|false>', description: "Billable. Defaults to the organization's value" },
+		taskTodo: { value: '<true|false>', description: 'New tasks are to-dos. Defaults to the plugin setting' },
+		skeleton: { value: '<folder>', description: 'Project layout. Defaults as the form does' },
+		taskTemplate: { value: '<stem>', description: 'Task template stem. Defaults as the form does' },
+	};
+}
+
+function documentFlags(): CliFlags {
+	return {
+		title: { value: '<title>', description: 'Document title', required: true },
+		code: { value: '<code>', description: 'Unique document code', required: true },
+		folder: { value: '<path>', description: 'Destination folder' },
+		owner: {
+			value: '<path-or-code>',
+			description: 'Owner note path, or a unique organization, project, or document code',
+		},
+		folderName: { value: '<name>', description: 'New folder name. Defaults to a slug of the title' },
+		filename: { value: '<file>', description: "Note file name. Defaults to the form's suggestion" },
+		skeleton: { value: '<folder>', description: 'Document layout. Defaults to the vault default' },
+	};
+}
+
+function placedFlags(ownerDescription: string): CliFlags {
+	return {
+		title: { value: '<title>', description: 'Title', required: true },
+		owner: { value: '<path-or-code>', description: ownerDescription },
+		folder: { value: '<path>', description: 'Folder path' },
+		template: { value: '<stem>', description: 'Template stem' },
+	};
 }

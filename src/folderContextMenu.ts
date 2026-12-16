@@ -146,7 +146,7 @@ export function registerFolderContextMenu(plugin: MuseProjectsPlugin): void {
 		}
 		const file = files[0];
 		if (file instanceof TFile) {
-			addNoteItems(plugin, menu, file);
+			addNoteMenuItems(plugin, menu, file);
 		}
 	};
 
@@ -162,7 +162,7 @@ export function registerFolderContextMenu(plugin: MuseProjectsPlugin): void {
 	);
 	plugin.registerEvent(
 		plugin.app.workspace.on('editor-menu', (menu, _editor, info) => {
-			addNoteItems(plugin, menu, info.file);
+			addNoteMenuItems(plugin, menu, info.file);
 		}),
 	);
 }
@@ -227,8 +227,9 @@ function addFolderItems(plugin: MuseProjectsPlugin, menu: Menu, folder: TFolder)
  * the innermost organization, project, or document. An organization or a project
  * in scope also offers Contact and Resource. A document in scope also offers the
  * subordinate notes. The clicked managed note owns the contact, resource, or subordinate.
+ * The task card, the to-do card, and the wikilink control pass the file that control draws.
  */
-function addNoteItems(plugin: MuseProjectsPlugin, menu: Menu, file: TFile | null): void {
+export function addNoteMenuItems(plugin: MuseProjectsPlugin, menu: Menu, file: TFile | null): void {
 	if (!(file instanceof TFile) || file.extension !== 'md') {
 		return;
 	}

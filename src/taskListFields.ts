@@ -5,6 +5,7 @@ import {
 	MSPRJ_TSK_COMPLETED,
 	isProjectArchetype,
 } from './constants';
+import type { StatusValue } from './statusLists';
 import { isTerminalStatus } from './taskStatuses';
 
 /** Org code and General Admin flag copied from a project onto its tasks. */
@@ -58,29 +59,30 @@ export function listFactsFromProject(
 /**
  * Date to write when status changes.
  * Undefined means the completion date stays as it is.
- * Entering a terminal status stamps `today` when the completed date is empty
- * or unchanged from before the edit. A date written with the status stays.
- * Leaving a terminal status clears it.
- * Moving from one terminal status to the other stamps `today` unless that
+ * Entering a completed or cancelled value stamps `today` when the completed date
+ * is empty or unchanged from before the edit. A date written with the status stays.
+ * Leaving one of those types clears it.
+ * Moving from one of those types to the other stamps `today` unless that
  * same edit set a date.
  */
 export function completionValueAfterStatusChange(
 	previous: unknown,
 	next: unknown,
 	today: string,
-	completed?: unknown,
-	previousCompleted?: unknown,
+	completed: unknown,
+	previousCompleted: unknown,
+	statuses: readonly StatusValue[],
 ): string | null | undefined {
 	const prev = statusText(previous);
 	const nextText = statusText(next);
 	if (prev === nextText) return undefined;
-	if (isTerminalStatus(nextText)) {
+	if (isTerminalStatus(nextText, statuses)) {
 		const current = storedDate(completed);
 		const before = storedDate(previousCompleted);
 		if (current === null || current === before) return today;
 		return undefined;
 	}
-	if (isTerminalStatus(prev)) return null;
+	if (isTerminalStatus(prev, statuses)) return null;
 	return undefined;
 }
 
@@ -113,6 +115,7 @@ export function taskListWrites(args: {
 	completed: unknown;
 	previousCompleted: unknown;
 	today: string;
+	statuses: readonly StatusValue[];
 }): TaskListWrite | null {
 	const write: TaskListWrite = {};
 	if (args.known && args.previous !== args.liveStatus) {
@@ -122,6 +125,7 @@ export function taskListWrites(args: {
 			args.today,
 			args.completed,
 			args.previousCompleted,
+			args.statuses,
 		);
 		if (desired !== undefined && completedDateNeedsWrite(args.completed, desired)) {
 			write.completed = desired;

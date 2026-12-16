@@ -26,6 +26,26 @@ export function closeOpenInterval(
 	return { ok: true, entries: next };
 }
 
+/** Close the open interval and append a new one at the same stamp, with the to-do's ref and note. */
+export function switchOpenInterval(
+	entries: TimeEntry[],
+	id: string,
+	stamp: string,
+	code: string,
+	todo: ClockTodoRef,
+): TimeEntryRead {
+	const closed = closeOpenInterval(entries, id, stamp, code);
+	if (!closed.ok) {
+		return closed;
+	}
+	return appendOpenInterval(closed.entries, stamp, code, todo);
+}
+
+/** True when the open interval's ref is this to-do code. */
+export function openRefMatchesTodo(openRef: string | undefined, todoCode: string): boolean {
+	return openRef !== undefined && openRef === todoCode;
+}
+
 /** Append one open interval. Refuses when the list already has one. */
 export function appendOpenInterval(
 	entries: TimeEntry[],

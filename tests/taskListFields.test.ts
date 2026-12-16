@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MSPRJ_ARCHETYPE, MSPRJ_PRJ_GENERAL_ADMIN, MSPRJ_PRJ_ORG } from '../src/constants';
-import { TASK_STATUSES } from '../src/taskStatuses';
+import {
+	DEFAULT_TASK_TODO_STATUSES,
+	statusTypeBehavior,
+	type StatusValue,
+} from '../src/statusLists';
 import {
 	adminNeedsWrite,
 	completedDateNeedsWrite,
@@ -13,51 +17,64 @@ import {
 } from '../src/taskListFields';
 
 const TODAY = '2026-11-15';
+const LIST = DEFAULT_TASK_TODO_STATUSES;
 
-test('done and cancelled are the terminal statuses', () => {
+function changed(
+	previous: unknown,
+	next: unknown,
+	completed?: unknown,
+	previousCompleted?: unknown,
+	statuses: readonly StatusValue[] = LIST,
+) {
+	return completionValueAfterStatusChange(
+		previous,
+		next,
+		TODAY,
+		completed,
+		previousCompleted,
+		statuses,
+	);
+}
+
+test('done and cancelled are the terminal statuses on the starting list', () => {
 	assert.deepEqual(
-		TASK_STATUSES.filter((status) => status.terminal).map((status) => status.id),
+		LIST.filter((status) => statusTypeBehavior(status.type).terminal).map((status) => status.value),
 		['done', 'cancelled'],
 	);
 });
 
 test('entering or switching a terminal status stamps today', () => {
-	assert.equal(completionValueAfterStatusChange('active', 'done', TODAY), TODAY);
-	assert.equal(completionValueAfterStatusChange('blocked', 'cancelled', TODAY), TODAY);
-	assert.equal(completionValueAfterStatusChange('done', 'cancelled', TODAY), TODAY);
-	assert.equal(completionValueAfterStatusChange(' cancelled ', 'done', TODAY), TODAY);
+	assert.equal(changed('active', 'done'), TODAY);
+	assert.equal(changed('blocked', 'cancelled'), TODAY);
+	assert.equal(changed('done', 'cancelled'), TODAY);
+	assert.equal(changed(' cancelled ', 'done'), TODAY);
 });
 
 test('leaving a terminal status clears the date, and other moves leave it', () => {
-	assert.equal(completionValueAfterStatusChange('done', 'active', TODAY), null);
-	assert.equal(completionValueAfterStatusChange('cancelled', 'backlog', TODAY), null);
-	assert.equal(completionValueAfterStatusChange('active', 'blocked', TODAY), undefined);
-	assert.equal(completionValueAfterStatusChange('backlog', 'active', TODAY), undefined);
-	assert.equal(completionValueAfterStatusChange('done', 'done', TODAY), undefined);
-	assert.equal(completionValueAfterStatusChange('done', ' custom ', TODAY), null);
+	assert.equal(changed('done', 'active'), null);
+	assert.equal(changed('cancelled', 'backlog'), null);
+	assert.equal(changed('active', 'blocked'), undefined);
+	assert.equal(changed('backlog', 'active'), undefined);
+	assert.equal(changed('done', 'done'), undefined);
+	assert.equal(changed('done', ' custom '), null);
+});
+
+test('a completed value follows its type', () => {
+	const custom: StatusValue[] = [
+		{ value: 'queued', type: 'inactive', cycles: true },
+		{ value: 'shipped', type: 'completed', cycles: false },
+	];
+	assert.equal(changed('queued', 'shipped', null, null, custom), TODAY);
+	assert.equal(changed('shipped', 'queued', TODAY, null, custom), null);
+	assert.equal(changed('queued', 'queued', null, null, custom), undefined);
 });
 
 test('a completed date written with the status is kept, and an unchanged date stamps today', () => {
-	assert.equal(
-		completionValueAfterStatusChange('backlog', 'done', TODAY, '2026-11-14', null),
-		undefined,
-	);
-	assert.equal(
-		completionValueAfterStatusChange('backlog', 'done', TODAY, null, null),
-		TODAY,
-	);
-	assert.equal(
-		completionValueAfterStatusChange('backlog', 'done', TODAY, '2026-11-10', '2026-11-10'),
-		TODAY,
-	);
-	assert.equal(
-		completionValueAfterStatusChange('done', 'cancelled', TODAY, '2026-11-10', '2026-11-10'),
-		TODAY,
-	);
-	assert.equal(
-		completionValueAfterStatusChange('done', 'cancelled', TODAY, '2026-11-14', '2026-11-10'),
-		undefined,
-	);
+	assert.equal(changed('backlog', 'done', '2026-11-14', null), undefined);
+	assert.equal(changed('backlog', 'done', null, null), TODAY);
+	assert.equal(changed('backlog', 'done', '2026-11-10', '2026-11-10'), TODAY);
+	assert.equal(changed('done', 'cancelled', '2026-11-10', '2026-11-10'), TODAY);
+	assert.equal(changed('done', 'cancelled', '2026-11-14', '2026-11-10'), undefined);
 });
 
 test('a completion write is skipped when the stored calendar day already matches', () => {
@@ -108,6 +125,7 @@ test('list sync writes a completion date only for a known status change', () => 
 			completed: null,
 			previousCompleted: null,
 			today: TODAY,
+			statuses: LIST,
 		}),
 		{ completed: TODAY },
 	);
@@ -119,6 +137,7 @@ test('list sync writes a completion date only for a known status change', () => 
 			completed: null,
 			previousCompleted: null,
 			today: TODAY,
+			statuses: LIST,
 		}),
 		null,
 	);
@@ -130,6 +149,7 @@ test('list sync writes a completion date only for a known status change', () => 
 			completed: null,
 			previousCompleted: null,
 			today: TODAY,
+			statuses: LIST,
 		}),
 		null,
 	);
@@ -141,6 +161,7 @@ test('list sync writes a completion date only for a known status change', () => 
 			completed: '2026-11-14',
 			previousCompleted: null,
 			today: TODAY,
+			statuses: LIST,
 		}),
 		null,
 	);

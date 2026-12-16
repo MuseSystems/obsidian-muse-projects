@@ -1,3 +1,5 @@
+import { DEFAULT_PROJECT_STATUSES, DEFAULT_TASK_TODO_STATUSES } from './statusLists';
+
 /** Frontmatter discriminator for Muse Projects–managed artifacts. */
 export const MSPRJ_ARCHETYPE = 'msprj_archetype';
 
@@ -7,15 +9,11 @@ export const TEMPLATE_SCAFFOLDS_DIR = 'scaffolds';
 /** Archetype value for a project note. */
 export const MSPRJ_ARCHETYPE_PROJECT = 'project';
 
-/** Suggested msprj_prj_status values (not enforced yet). */
-export const MSPRJ_PRJ_STATUS_VALUES = [
-	'proposal',
-	'pipeline',
-	'active',
-	'on-hold',
-	'complete',
-	'cancelled',
-] as const;
+/**
+ * Starting project status values.
+ * Menus read the project status setting. This is that setting when it is unset.
+ */
+export const MSPRJ_PRJ_STATUS_VALUES = DEFAULT_PROJECT_STATUSES.map((item) => item.value);
 
 /** Suggested msprj_prj_billing_model values (not enforced yet). */
 export const MSPRJ_PRJ_BILLING_MODEL_VALUES = [
@@ -66,16 +64,10 @@ export type OrgResourceArchetypeId = (typeof MSPRJ_ORG_RESOURCE_ARCHETYPES)[numb
 export type ThinNoteArchetypeId = SubordinateArchetypeId | OrgResourceArchetypeId;
 
 /**
- * Task status ids in menu order.
- * Click cycling and marks live in taskStatuses.ts. Values are not enforced on write.
+ * Starting task and to-do status values, in menu order.
+ * The control reads the task and to-do status setting. Values are not enforced on write.
  */
-export const MSPRJ_TSK_STATUS_VALUES = [
-	'backlog',
-	'active',
-	'blocked',
-	'done',
-	'cancelled',
-] as const;
+export const MSPRJ_TSK_STATUS_VALUES = DEFAULT_TASK_TODO_STATUSES.map((item) => item.value);
 
 /** True if frontmatter archetype marks a project note. */
 export function isProjectArchetype(value: unknown): boolean {
@@ -192,6 +184,12 @@ export const MSPRJ_REPORT_ORG = 'msprj_report_org';
 export const MSPRJ_ORG_SKEL_PROJECT = 'msprj_org_skel_project';
 /** Filename stem of the default task note template. Empty means vault default. */
 export const MSPRJ_ORG_TPL_TASK = 'msprj_org_tpl_task';
+/**
+ * Status text on an organization note.
+ * The file menu and the editor menu write it from Organization statuses.
+ * No mark, no click cycle, and no completed date.
+ */
+export const MSPRJ_ORG_STATUS = 'msprj_org_status';
 export const MSPRJ_PRJ_STATUS = 'msprj_prj_status';
 export const MSPRJ_PRJ_NEXT_TASK_ID = 'msprj_prj_next_task_id';
 /** Obsolete. Not an owner. Create removes it when a template still contains it. */
@@ -292,6 +290,12 @@ export const MSPRJ_DOC_LAYOUT = 'msprj_doc_layout';
  * Subordinate codes start with this value.
  */
 export const MSPRJ_DOC_CODE = 'msprj_doc_code';
+/**
+ * Status text on a document root.
+ * The file menu and the editor menu write it from Document statuses.
+ * Subordinates do not use it. No mark, no click cycle, and no completed date.
+ */
+export const MSPRJ_DOC_STATUS = 'msprj_doc_status';
 /**
  * Next subordinate sequence per archetype on this document.
  * A list of `{ type, next }` pairs. Absent until the first coded subordinate is created.

@@ -1,7 +1,8 @@
-import { App, Modal, Setting, TFile } from 'obsidian';
+import { App, Modal, Notice, Setting, TFile } from 'obsidian';
 import { MSPRJ_TSK_CODE, MSPRJ_TSK_TITLE } from './constants';
 import type MuseProjectsPlugin from './main';
-import { isTerminalStatus } from './taskStatuses';
+import type { StatusValue } from './statusLists';
+import { closeButtonStatus, isTerminalStatus } from './taskStatuses';
 import { owningTaskOfTodo, todoNoteFromFile, writeTodoStatus, type TodoNoteRef } from './todoNote';
 
 const controlWrites = new Set<string>();
@@ -20,11 +21,12 @@ export function openTodosOwnedBy(
 	app: App,
 	task: TFile,
 	templatesPath: string,
+	statuses: readonly StatusValue[],
 ): TodoNoteRef[] {
 	const found: TodoNoteRef[] = [];
 	for (const file of app.vault.getMarkdownFiles()) {
 		const todo = todoNoteFromFile(app, file, templatesPath);
-		if (!todo || isTerminalStatus(todo.status)) continue;
+		if (!todo || isTerminalStatus(todo.status, statuses)) continue;
 		const owner = owningTaskOfTodo(app, file, templatesPath);
 		if (owner?.file.path === task.path) found.push(todo);
 	}
@@ -32,13 +34,17 @@ export function openTodosOwnedBy(
 	return found;
 }
 
-type CloseChoice = 'leave' | 'done' | 'cancelled';
+const CLOSE_BUTTON_MISSING: Record<'completed' | 'cancelled', string> = {
+	completed: 'No cycling completed status is configured. Open to-dos were left unchanged.',
+	cancelled: 'No cancelled status is configured. Open to-dos were left unchanged.',
+};
 
 function promptOpenTodos(
 	app: App,
 	taskLabel: string,
 	todos: readonly TodoNoteRef[],
-): Promise<CloseChoice> {
+	statuses: readonly StatusValue[],
+): Promise<string | null> {
 	return new Promise((resolve) => {
 		const modal = new (class extends Modal {
 			private settled = false;
@@ -58,27 +64,36 @@ function promptOpenTodos(
 						btn
 							.setButtonText('Leave open')
 							.setCta()
-							.onClick(() => this.finish('leave')),
+							.onClick(() => this.finish(null)),
 					)
 					.addButton((btn) =>
-						btn.setButtonText('Mark all done').onClick(() => this.finish('done')),
+						btn.setButtonText('Mark all done').onClick(() => this.choose('completed')),
 					)
 					.addButton((btn) =>
-						btn.setButtonText('Cancel all').onClick(() => this.finish('cancelled')),
+						btn.setButtonText('Cancel all').onClick(() => this.choose('cancelled')),
 					);
 			}
 
 			onClose(): void {
 				if (!this.settled) {
 					this.settled = true;
-					resolve('leave');
+					resolve(null);
 				}
 			}
 
-			private finish(choice: CloseChoice): void {
+			private choose(kind: 'completed' | 'cancelled'): void {
+				const status = closeButtonStatus(statuses, kind);
+				if (!status) {
+					new Notice(CLOSE_BUTTON_MISSING[kind]);
+					return;
+				}
+				this.finish(status);
+			}
+
+			private finish(status: string | null): void {
 				if (this.settled) return;
 				this.settled = true;
-				resolve(choice);
+				resolve(status);
 				this.close();
 			}
 		})(app);
@@ -92,17 +107,18 @@ export async function askAboutOpenTodosOnClose(
 	file: TFile,
 	status: string,
 ): Promise<void> {
-	if (!isTerminalStatus(status)) return;
+	const statuses = plugin.settings.taskTodoStatuses;
+	if (!isTerminalStatus(status, statuses)) return;
 	const templatesPath = plugin.settings.projectTemplatesPath;
-	const open = openTodosOwnedBy(plugin.app, file, templatesPath);
+	const open = openTodosOwnedBy(plugin.app, file, templatesPath, statuses);
 	if (open.length === 0) return;
 	const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
 	const code = typeof fm?.[MSPRJ_TSK_CODE] === 'string' ? fm[MSPRJ_TSK_CODE].trim() : '';
 	const title = typeof fm?.[MSPRJ_TSK_TITLE] === 'string' ? fm[MSPRJ_TSK_TITLE].trim() : '';
 	const label = code && title ? `${code} - ${title}` : code || title || file.basename;
-	const choice = await promptOpenTodos(plugin.app, label, open);
-	if (choice === 'leave') return;
+	const written = await promptOpenTodos(plugin.app, label, open, statuses);
+	if (!written) return;
 	for (const todo of open) {
-		await writeTodoStatus(plugin.app, todo.file, choice);
+		await writeTodoStatus(plugin.app, todo.file, written);
 	}
 }

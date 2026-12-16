@@ -50,6 +50,8 @@ The plugin ships a copy of `templates/`.
 | **Install starting templates** | Writes shipped files that are missing. Files already there stay, including files that differ from the shipped copy. Asks for a folder when Templates path is empty. A shipped file that was never installed in this folder is also written on load, including a new base file. |
 | **Update installed templates** | Setting, off by default. On, replaces a file that still matches the copy this plugin last wrote, when the setting is turned on and again on later loads. An edited file stays. A shipped file never installed in this folder is added. A removed file stays removed until install writes it again. |
 
+**Apply to installed bases**, beside the task and to-do statuses, rewrites task and to-do status comparisons in the installed bases, and the active comparison in `active-projects.base`. The active-projects report then uses the active project values. It does not change the stored seed hash. Those files then count as edited, and **Update installed templates** leaves them in place. Pressing the button again rewrites the same comparisons. Saving a status list does not write bases or the report comparison.
+
 The first-load dialog uses the same install. **Not now** records the skip and does not ask again.
 
 On load, when this folder contains `scaffolds/` and also still contains an old top-level archetype folder (`organization/`, `project/`, `document/`, `task/`, `todo/`, feature/module/requirement/…, `contact/`, or `resource/`), one notice names those folders. They are not read. The notice is shown once for that templates root. Move any edits into `scaffolds/` by hand.
@@ -133,6 +135,11 @@ After tokens, create writes identity fields even when the template omitted them.
 | Standard duration format | Hours and minutes or decimal hours. |
 | Standard clock format | 24-hour or 12-hour. |
 | New tasks are to-dos | Starting value of `msprj_prj_task_todo` on a new project, including a sub-project. |
+| Task and to-do statuses | Menu order, functional type, and cycle flag for a task and a to-do. Unset uses `backlog` inactive, `active` active, `blocked` waiting, `done` completed, `cancelled` cancelled. `backlog`, `active`, and `done` cycle. A cancelled value does not cycle. A value is unique in the list, not empty, and cannot contain a double quote. Saving the list does not write base files. |
+| Apply to installed bases | Writes task and to-do status comparisons in `bases/` under the templates path, and the active comparison in `active-projects.base`. The active-projects report then uses the active project values. The seed hash stays the shipped hash. |
+| Project statuses | File menu and editor menu on a project note, in list order. Unset uses `proposal` and `pipeline` inactive, `active` active, `on-hold` waiting, `complete` completed, `cancelled` cancelled. No mark and no click cycle. Saving the list does not write bases or the report comparison. |
+| Organization statuses | File menu and editor menu on an organization note, in list order. Writes `msprj_org_status`. Unset uses `prospect` inactive, `active` active, `dormant` waiting, `closed` completed, `cancelled` cancelled. No mark and no click cycle. |
+| Document statuses | File menu and editor menu on a document root, in list order. Writes `msprj_doc_status`. Subordinates are not included. Unset uses `draft` inactive, `current` active, `in-review` waiting, `accepted` completed, `withdrawn` cancelled. No mark and no click cycle. |
 | Next to-do number | Create rereads the stored number, takes it, then advances by one. Padded to five digits in the file name. |
 | Work log heading level / label / date format | **Insert work log heading** at the cursor. Bind a hotkey under Settings → Hotkeys. |
 | Subordinate code prefixes | Per type. Letters, digits, hyphens, underscores; unique across types; stored uppercase. Changing a prefix does not rewrite existing notes or restart sequences. |

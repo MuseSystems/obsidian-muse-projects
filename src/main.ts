@@ -39,12 +39,17 @@ export default class MuseProjectsPlugin extends Plugin {
 	clockWatch!: ClockWatch;
 	taskHost!: TaskHost;
 	templateSeedTask: Promise<void> | null = null;
+	private readonly timeReportListeners = new Set<() => void>();
 
 	async onload() {
 		await this.loadSettings();
 		this.addSettingTab(new MuseProjectsSettingTab(this.app, this));
 		scheduleEnsureObjectIds(this, () => this.settings.projectTemplatesPath);
-		startTaskListSync(this, () => this.settings.projectTemplatesPath);
+		startTaskListSync(
+			this,
+			() => this.settings.projectTemplatesPath,
+			() => this.settings.taskTodoStatuses,
+		);
 
 		this.addCommand({
 			id: 'new-organization',
@@ -203,6 +208,17 @@ export default class MuseProjectsPlugin extends Plugin {
 	}
 
 	onunload() {}
+
+	subscribeTimeReports(listener: () => void): () => void {
+		this.timeReportListeners.add(listener);
+		return () => {
+			this.timeReportListeners.delete(listener);
+		};
+	}
+
+	refreshTimeReports(): void {
+		for (const listener of [...this.timeReportListeners]) listener();
+	}
 
 	/** Apply Hide mechanical properties to open notes. A flip on an open view still wins. */
 	applyMechanicalPropertyVisibility(): void {

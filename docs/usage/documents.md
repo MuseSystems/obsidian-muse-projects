@@ -10,7 +10,7 @@ Title is `msprj_title`. Code is `msprj_doc_code`. File name starts as `_doc-<cod
 
 ### Creating
 
-**New Document** — command palette, folder right-click, and note right-click. The templates folder does not offer it.
+**New Document** — command palette, folder right-click, note right-click, and the right-click on a task or to-do card or its wikilink control. The templates folder does not offer it. The card and the wikilink use the file they draw.
 
 The form asks for title, code, folder name, note file name, and a layout when `scaffolds/document/` has a named layout besides `default`. Vault default is `scaffolds/document/default`, then an empty folder and the built-in note.
 
@@ -19,6 +19,8 @@ Code is required, stored uppercase, same character rules as organization and pro
 The new folder is created inside the destination. A right-click uses the clicked folder, or the clicked note's folder. The palette uses the active note's folder when there is one.
 
 `msprj_owner` is the managed note the command started from. An ordinary note is owned by the organization, project, or document that contains it. Empty means unowned.
+
+A document can also be created from outside the app. The URI action is `muse-projects`. Pass `do=new-document`, `title`, and `code`. `owner` is a note path. A unique organization, project, or document code is also accepted. The owner and the starting folder follow a create started from that note. `folder` overrides the destination. When `owner` is omitted, `folder` is required, and the owner is the organization, project, or document that contains that folder, or empty when there is none. `folderName` and `filename` omitted follow the form. `skeleton` omitted uses the vault default. The CLI command is `muse-projects:new-document`. The CLI result includes the created path and code. The URI opens the created note.
 
 `msprj_doc_todo_dir` is this document's to-do folder. An inner document uses its own value.
 
@@ -42,6 +44,7 @@ Shipped layouts: `default`, `design`, `requirements`, `test-plan`, `guide`, `msa
 | `msprj_doc_layout` | Layout folder name, or `default`. |
 | `msprj_doc_todo_dir` | Vault path of the to-do folder. |
 | `msprj_doc_seq` | Per-type subordinate sequence counters. Written on subordinate create. |
+| `msprj_doc_status` | Text on the document root. Absent until the file menu or the editor menu writes a value from Document statuses, in list order. A stored value that is not in the list stays on the note, checked and disabled, with the list under it. Subordinates have no status field. No mark, no click cycle, and no completed date. Starting values: `draft` inactive, `current` active, `in-review` waiting, `accepted` completed, `withdrawn` cancelled. |
 
 ### Nesting
 
@@ -75,6 +78,8 @@ Each note also stores `msprj_archetype`, `msprj_id`, `msprj_title`, and `msprj_o
 The context menu offers the whole set when a document is in scope: the clicked note is a document or a subordinate, or the nearest containing entity is a document. The clicked managed note is the owner. An ordinary note inside the document is owned by the document. A clicked folder inside the document is owned by the document, and the new file defaults to that folder.
 
 The command palette uses the active note and refuses when no document is in scope.
+
+A subordinate can also be created from outside the app. The URI action is `muse-projects`. Pass `do` as `new-feature`, `new-module`, `new-requirement`, `new-test-case`, `new-question`, `new-contract-term`, `new-glossary-entry`, or `new-decision`, and `title`. `owner` is a note path. A unique document code is also accepted. `folder` follows the to-do rules. The note must resolve inside a document. The code is assigned the same way as the form. `template` is an optional stem. The CLI command is `muse-projects:` plus the same action. The CLI result includes the created path and code. The URI opens the created note.
 
 ## To-dos from a document
 

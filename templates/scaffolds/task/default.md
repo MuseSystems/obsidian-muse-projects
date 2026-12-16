@@ -18,3 +18,7 @@ msprj_tsk_time_entries: []
 ---
 
 # {{msprj_tsk_code}} - {{msprj_tsk_title}}
+
+## Open to-dos
+
+![[{{msprj_templates_path}}/bases/owned.base#Open to-dos]]

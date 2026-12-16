@@ -20,6 +20,8 @@ export interface TemplateSeedHost {
 	settings: MuseProjectsSettings;
 	templateSeedTask: Promise<void> | null;
 	saveSettings(): Promise<void>;
+	/** Redraw active-projects reports after Apply stores a new comparison. */
+	refreshTimeReports?(): void;
 }
 
 interface SeedApplyOptions {
@@ -33,6 +35,14 @@ class TemplateSeedError extends Error {
 		super(message);
 		this.name = 'TemplateSeedError';
 	}
+}
+
+/** Run after any template install already queued, and before a later one. */
+export function enqueueTemplateWork(
+	host: TemplateSeedHost,
+	work: () => Promise<void>,
+): Promise<void> {
+	return enqueueTemplateSeed(host, work);
 }
 
 function enqueueTemplateSeed(host: TemplateSeedHost, work: () => Promise<void>): Promise<void> {

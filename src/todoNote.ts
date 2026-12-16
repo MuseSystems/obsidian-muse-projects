@@ -12,6 +12,7 @@ import {
 import { isUnderTemplatesPath } from './projectIndex';
 import { storedDate } from './taskListFields';
 import { taskNoteFromFile, type TaskNoteRef } from './taskNote';
+import type { StatusValue } from './statusLists';
 import { nextCycledStatus } from './taskStatuses';
 import { todoOwnerFromContext } from './todoContext';
 import { frontmatterLinkPath } from './wikilinks';
@@ -108,11 +109,15 @@ export async function writeTodoStatus(app: App, file: TFile, status: string): Pr
 }
 
 /** Advance `msprj_tdo_status` using the value on disk at write time. */
-export async function cycleTodoStatus(app: App, file: TFile): Promise<void> {
+export async function cycleTodoStatus(
+	app: App,
+	file: TFile,
+	statuses: readonly StatusValue[],
+): Promise<void> {
 	try {
 		await app.fileManager.processFrontMatter(file, (fm) => {
-			const next = nextCycledStatus(fm[MSPRJ_TDO_STATUS]);
-			if (fm[MSPRJ_TDO_STATUS] === next) return;
+			const next = nextCycledStatus(fm[MSPRJ_TDO_STATUS], statuses);
+			if (!next || fm[MSPRJ_TDO_STATUS] === next) return;
 			fm[MSPRJ_TDO_STATUS] = next;
 		});
 	} catch (err) {

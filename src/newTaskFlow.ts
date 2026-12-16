@@ -9,6 +9,7 @@ import {
 import { MSPRJ_ARCHETYPE_TASK } from './constants';
 import { formActions, formTitle, mountForm } from './formModal';
 import { CreateTaskError, createTaskNote } from './createTask';
+import type { StatusValue } from './statusLists';
 import { SCHEDULED_DATE_NOTICE, resolveCalendarDate, todayLocalISODate } from './dates';
 import type MuseProjectsPlugin from './main';
 import {
@@ -196,10 +197,11 @@ async function openTaskFields(
 	app: App,
 	project: ResolvedProject,
 	templatesPath: string,
+	statuses: () => readonly StatusValue[],
 ): Promise<void> {
 	new NewTaskFieldsModal(app, project, templatesPath, async (fields) => {
 		try {
-			const file = await createTaskNote(app, project, fields, templatesPath);
+			const file = await createTaskNote(app, project, fields, templatesPath, statuses());
 			new Notice(`Created task ${file.basename}`);
 			await app.workspace.getLeaf(false).openFile(file);
 		} catch (err) {
@@ -227,7 +229,7 @@ export async function runNewTaskFlow(
 	const templatesPath = plugin.settings.projectTemplatesPath.trim();
 
 	if (project) {
-		await openTaskFields(app, project, templatesPath);
+		await openTaskFields(app, project, templatesPath, () => plugin.settings.taskTodoStatuses);
 		return;
 	}
 
@@ -237,7 +239,7 @@ export async function runNewTaskFlow(
 		templatesPath,
 	);
 	if (fromContext) {
-		await openTaskFields(app, fromContext, templatesPath);
+		await openTaskFields(app, fromContext, templatesPath, () => plugin.settings.taskTodoStatuses);
 		return;
 	}
 
@@ -248,6 +250,6 @@ export async function runNewTaskFlow(
 	}
 
 	new ProjectPickModal(app, projects, (project) => {
-		void openTaskFields(app, project, templatesPath);
+		void openTaskFields(app, project, templatesPath, () => plugin.settings.taskTodoStatuses);
 	}).open();
 }

@@ -25,6 +25,14 @@ import {
 import type { ClockScan } from './clockFlow';
 import type MuseProjectsPlugin from './main';
 import { CLOCK_MENU_SECTION, placeMenuSections } from './menuSections';
+import { projectMenuStatus, writeProjectStatus } from './projectStatus';
+import {
+	documentMenuStatus,
+	organizationMenuStatus,
+	writeDocumentStatus,
+	writeOrganizationStatus,
+} from './statusField';
+import { addStatusChoiceItems } from './statusMenu';
 import {
 	addTaskMenuItems,
 	addTodoMenuItems,
@@ -318,9 +326,35 @@ export class TaskHost {
 			return;
 		}
 		const todo = todoNoteFromFile(this.plugin.app, file, templates);
-		if (!todo) return;
-		placeMenuSections(menu);
-		addTodoMenuItems(menu, this.plugin, todo, { open: false, clockSection: CLOCK_MENU_SECTION });
+		if (todo) {
+			placeMenuSections(menu);
+			addTodoMenuItems(menu, this.plugin, todo, { open: false, clockSection: CLOCK_MENU_SECTION });
+			return;
+		}
+		const projectStatus = projectMenuStatus(this.plugin.app, file, templates);
+		if (projectStatus !== null) {
+			addStatusChoiceItems(menu, this.plugin.settings.projectStatuses, projectStatus, (status) => {
+				void writeProjectStatus(this.plugin.app, file, status);
+			});
+			return;
+		}
+		const organizationStatus = organizationMenuStatus(this.plugin.app, file, templates);
+		if (organizationStatus !== null) {
+			addStatusChoiceItems(
+				menu,
+				this.plugin.settings.organizationStatuses,
+				organizationStatus,
+				(status) => {
+					void writeOrganizationStatus(this.plugin.app, file, status);
+				},
+			);
+			return;
+		}
+		const documentStatus = documentMenuStatus(this.plugin.app, file, templates);
+		if (documentStatus === null) return;
+		addStatusChoiceItems(menu, this.plugin.settings.documentStatuses, documentStatus, (status) => {
+			void writeDocumentStatus(this.plugin.app, file, status);
+		});
 	}
 }
 

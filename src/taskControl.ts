@@ -1,7 +1,10 @@
 import { Menu, TFile } from 'obsidian';
-import { runTaskClock } from './clockFlow';
+import { openRefMatchesTodo } from './clockMutations';
+import { runTaskClock, type OpenClock } from './clockFlow';
 import { editTimeOnTask } from './editTimeModal';
+import { addNoteMenuItems } from './folderContextMenu';
 import type MuseProjectsPlugin from './main';
+import { CLOCK_MENU_SECTION, placeMenuSections } from './menuSections';
 import { cycleTaskStatus, taskNoteFromFile, writeTaskStatus, type TaskNoteRef } from './taskNote';
 import {
 	cycleTodoStatus,
@@ -11,8 +14,9 @@ import {
 	type TodoNoteRef,
 } from './todoNote';
 import { taskCardPills } from './taskCardPills';
+import { addStatusChoiceItems } from './statusMenu';
+import type { StatusValue } from './statusLists';
 import {
-	TASK_STATUSES,
 	nextCycledStatus,
 	taskStatusPresentation,
 	type TaskStatusPresentation,
@@ -85,6 +89,7 @@ export function createTaskControl(
 			drawTodo();
 			return;
 		}
+		const statuses = plugin.settings.taskTodoStatuses;
 		const task = taskNoteFromFile(plugin.app, spec.file, plugin.settings.projectTemplatesPath);
 		const clocked = plugin.taskHost?.clockedPath === spec.file.path;
 		root.classList.toggle('is-clocked', Boolean(task) && clocked);
@@ -100,12 +105,12 @@ export function createTaskControl(
 			setMarkIcon(mark, 'unknown');
 			return;
 		}
-		const presentation = taskStatusPresentation(task.status);
+		const presentation = taskStatusPresentation(task.status, statuses);
 		applyStatus(root, presentation);
 		title.replaceChildren(doc.createTextNode(`${task.code} - ${task.title}`));
 		if (clocked) appendOpenClock(title);
 		if (card) appendPills(meta, taskCardPills(task, presentation.text, presentation.known));
-		const label = markLabel(presentation.text, presentation.known);
+		const label = markLabel(presentation.text, presentation.known, statuses);
 		mark.title = label;
 		mark.setAttribute('aria-label', label);
 		setMarkIcon(mark, presentation.mark);
@@ -116,6 +121,7 @@ export function createTaskControl(
 	};
 
 	const drawTodo = (): void => {
+		const statuses = plugin.settings.taskTodoStatuses;
 		const templatesPath = plugin.settings.projectTemplatesPath;
 		const todo = todoNoteFromFile(plugin.app, spec.file, templatesPath);
 		const owner = todo ? owningTaskOfTodo(plugin.app, spec.file, templatesPath) : null;
@@ -133,7 +139,7 @@ export function createTaskControl(
 			setMarkIcon(mark, 'unknown');
 			return;
 		}
-		const presentation = taskStatusPresentation(todo.status);
+		const presentation = taskStatusPresentation(todo.status, statuses);
 		applyStatus(root, presentation);
 		const heading = todo.code ? `${todo.code} - ${todo.title}` : todo.title;
 		title.replaceChildren(doc.createTextNode(heading));
@@ -154,7 +160,7 @@ export function createTaskControl(
 				),
 			);
 		}
-		const label = markLabel(presentation.text, presentation.known);
+		const label = markLabel(presentation.text, presentation.known, statuses);
 		mark.title = label;
 		mark.setAttribute('aria-label', label);
 		setMarkIcon(mark, presentation.mark);
@@ -172,12 +178,12 @@ export function createTaskControl(
 		if (spec.todo) {
 			const todo = todoNoteFromFile(plugin.app, spec.file, plugin.settings.projectTemplatesPath);
 			if (!todo) return;
-			void cycleTodoStatus(plugin.app, todo.file);
+			void cycleTodoStatus(plugin.app, todo.file, plugin.settings.taskTodoStatuses);
 			return;
 		}
 		const task = taskNoteFromFile(plugin.app, spec.file, plugin.settings.projectTemplatesPath);
 		if (!task) return;
-			void cycleTaskStatus(plugin.app, task.file, plugin);
+		void cycleTaskStatus(plugin.app, task.file, plugin);
 	});
 	root.addEventListener('contextmenu', (evt) => {
 		if (!(evt instanceof MouseEvent)) return;
@@ -279,33 +285,9 @@ export function addTaskMenuItems(
 		});
 	}
 	if (!options.clockSection) menu.addSeparator();
-	addStatusItems(menu, task.status, (status) => {
+	addStatusChoiceItems(menu, plugin.settings.taskTodoStatuses, task.status, (status) => {
 		void writeTaskStatus(plugin.app, task.file, status, plugin);
 	});
-}
-
-function addStatusItems(
-	menu: Menu,
-	current: string,
-	write: (status: string) => void,
-): void {
-	const known = TASK_STATUSES.some((status) => status.id === current);
-	if (!known) {
-		menu.addItem((item) => {
-			item.setTitle(current || '(empty)');
-			item.setChecked(true);
-			item.setDisabled(true);
-		});
-	}
-	for (const status of TASK_STATUSES) {
-		menu.addItem((item) => {
-			item.setTitle(status.id);
-			item.setChecked(status.id === current);
-			item.onClick(() => {
-				write(status.id);
-			});
-		});
-	}
 }
 
 export function showTaskMenu(
@@ -315,7 +297,9 @@ export function showTaskMenu(
 	options: { open: boolean },
 ): void {
 	const menu = new Menu();
-	addTaskMenuItems(menu, plugin, task, options);
+	placeMenuSections(menu);
+	addTaskMenuItems(menu, plugin, task, { open: options.open, clockSection: CLOCK_MENU_SECTION });
+	addNoteMenuItems(plugin, menu, task.file);
 	menu.showAtMouseEvent(event);
 }
 
@@ -327,11 +311,11 @@ export function addTodoMenuItems(
 ): void {
 	const owner = owningTaskOfTodo(plugin.app, todo.file, plugin.settings.projectTemplatesPath);
 	if (owner) {
-		const holds = taskHoldsClock(plugin, owner);
+		const clocksOut = openRefMatchesTodo(openClockOnTask(plugin, owner)?.ref, todo.code);
 		menu.addItem((item) => {
 			if (options.clockSection) item.setSection(options.clockSection);
-			item.setTitle(holds ? 'Clock out' : 'Clock in');
-			item.setIcon(holds ? 'square' : 'play');
+			item.setTitle(clocksOut ? 'Clock out' : 'Clock in');
+			item.setIcon(clocksOut ? 'square' : 'play');
 			item.onClick(() => {
 				void runTaskClock(plugin, owner, { code: todo.code, title: todo.title });
 			});
@@ -347,7 +331,7 @@ export function addTodoMenuItems(
 		});
 	}
 	if (!options.clockSection && (owner || options.open)) menu.addSeparator();
-	addStatusItems(menu, todo.status, (status) => {
+	addStatusChoiceItems(menu, plugin.settings.taskTodoStatuses, todo.status, (status) => {
 		void writeTodoStatus(plugin.app, todo.file, status);
 	});
 }
@@ -359,7 +343,9 @@ export function showTodoMenu(
 	options: { open: boolean },
 ): void {
 	const menu = new Menu();
-	addTodoMenuItems(menu, plugin, todo, options);
+	placeMenuSections(menu);
+	addTodoMenuItems(menu, plugin, todo, { open: options.open, clockSection: CLOCK_MENU_SECTION });
+	addNoteMenuItems(plugin, menu, todo.file);
 	menu.showAtMouseEvent(event);
 }
 
@@ -371,10 +357,15 @@ function appendOpenClock(title: HTMLElement): void {
 	title.append(clock);
 }
 
-function taskHoldsClock(plugin: MuseProjectsPlugin, task: TaskNoteRef): boolean {
+function openClockOnTask(plugin: MuseProjectsPlugin, task: TaskNoteRef): OpenClock | undefined {
 	const scan = plugin.clockWatch.current();
 	const open = scan.opens.length === 1 ? scan.opens[0] : undefined;
-	return open?.file.path === task.file.path;
+	if (!open || open.file.path !== task.file.path) return undefined;
+	return open;
+}
+
+function taskHoldsClock(plugin: MuseProjectsPlugin, task: TaskNoteRef): boolean {
+	return openClockOnTask(plugin, task) !== undefined;
 }
 
 function openTask(
@@ -408,13 +399,14 @@ function appendPills(meta: HTMLElement, pills: TaskCardPill[]): void {
 	}
 }
 
-function markLabel(status: string, known: boolean): string {
-	const next = nextCycledStatus(status);
+function markLabel(status: string, known: boolean, statuses: readonly StatusValue[]): string {
+	const next = nextCycledStatus(status, statuses);
+	const set = next ? ` Set ${next}.` : '';
 	if (!known) {
 		const shown = status ? `unknown status ${status}` : 'empty status';
-		return `Status: ${shown}. Set ${next}.`;
+		return `Status: ${shown}.${set}`;
 	}
-	return `Status: ${status}. Set ${next}.`;
+	return `Status: ${status}.${set}`;
 }
 
 function setMarkIcon(mark: HTMLElement, kind: string): void {

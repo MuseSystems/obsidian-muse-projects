@@ -4,9 +4,11 @@ Bases and time reports are how the mental model surfaces in day-to-day use. Enab
 
 Landing embeds and vault lists live under the templates path in `bases/`. Install those files first ([Maintenance](maintenance.md)).
 
+The view descriptions below use the starting status values. **Apply to installed bases** rewrites the task and to-do comparisons in the installed bases to the configured values of each type, and the active comparison in `active-projects.base` to the project values of type active. Open filters exclude completed and cancelled by inequality. Grouping stays on the stored status text. Until that apply, `active-projects.base` still compares `active`.
+
 ## Landing views
 
-Organization, project, and document layouts embed bases from `<templates path>/bases/`. An embedded base resolves `this` to the embedding note. Each view lists notes in that note's folder and its subfolders, excluding the embedding note and notes under the templates path. A note at the vault root lists the whole vault. A parent lists notes inside a nested child.
+Organization, project, and document layouts embed bases from `<templates path>/bases/`. An embedded base resolves `this` to the embedding note. Those views list notes in that note's folder and its subfolders, excluding the embedding note and notes under the templates path. A note at the vault root lists the whole vault. A parent lists notes inside a nested child.
 
 Notes already created do not gain embeds. The built-in note (used when a layout folder is missing) does not embed them.
 
@@ -44,6 +46,26 @@ Tasks is grouped by status. Open tasks and Blocked are on the base and are not e
 | `statement-of-work` | Contract terms, Decisions, Open to-dos |
 
 Contents groups by archetype and is not embedded. Subordinate tables show `msprj_code` and sort by it.
+
+### Tasks
+
+`owned.base`. The shipped task scaffold embeds Open to-dos under that heading. The built-in task note does not.
+
+| View | Content |
+|---|---|
+| Open to-dos | Task cards for archetype `todo` whose `msprj_owner` resolves to this note. Status is not `done` or `cancelled`. Grouped by status, then by code. |
+
+The owner link is read the same way as `stale.base`, and a heading or block on that link is dropped. The folder is not used. A to-do filed elsewhere still appears. A to-do in this folder owned by another note does not. `done` and `cancelled` stay off the list.
+
+Opened as its own file, `this` is the base file, so the view is empty. In a sidebar, `this` is the active note.
+
+Notes already created do not gain the embed. Add:
+
+```markdown
+## Open to-dos
+
+![[<templates path>/bases/owned.base#Open to-dos]]
+```
 
 ## Vault lists
 
@@ -122,11 +144,13 @@ Time is stored on the task in `msprj_tsk_time_entries`. Billable is `msprj_tsk_b
 
 **Clock in.** The active file is used when it is a task. A to-do whose `msprj_owner` resolves to a task clocks that task and does not ask. The new interval then stores that to-do's `msprj_tdo_code` in `ref`, and the note starts as `<code> - <title>`, the same text as the to-do heading at create. Clock in from a task leaves `ref` empty and the note empty. Any other active note opens a task picker.
 
-If that task already holds the open interval, a notice is shown and nothing is written. If another task holds the only open interval, that interval is closed and a new open interval is appended on the chosen task, both at the current stamp. If the open start is not strictly before that stamp, nothing is written.
+Clock in from a task shows a notice and writes nothing when that task already holds the open interval. Clock in from a to-do does the same when that interval's `ref` is already the to-do's code. When the task holds an interval whose `ref` is empty or a different code, clock in from the to-do closes that interval and appends a new open interval on the same task, with that to-do's `ref` and note, both at the current stamp.
+
+If another task holds the only open interval, that interval is closed and a new open interval is appended on the chosen task, both at the current stamp. If the open start is not strictly before that stamp, nothing is written.
 
 **Clock out** closes the open interval at the current stamp and names the task. If nothing is open, a notice is shown. If more than one interval in the vault is open, clock in and clock out notice and write nothing.
 
-A to-do card, a wikilink to that to-do, and the file and editor menus offer clock commands when the owner is a task.
+A to-do card, a wikilink to that to-do, and the file and editor menus offer clock commands when the owner is a task. The item reads **Clock out** when the open interval on that task has the to-do's code in `ref`. Otherwise it reads **Clock in**. The task's item reads **Clock out** whenever that task holds the only open clock. The card and the wikilink also offer the create items a file-explorer click on that to-do offers.
 
 ### Status bar
 
@@ -200,7 +224,7 @@ The report counts tasks whose `msprj_tsk_org` matches the organization code. Clo
 
 | Section | Window |
 |---|---|
-| `active-projects` | Projects for the organization with status `active` and general admin off. Columns: Code, Name, Target Date, Status, Description. |
+| `active-projects` | Projects for the organization whose status matches an active project value from the last **Apply to installed bases**, ignoring case. Until that apply, the value is `active`. General admin is off. Columns: Code, Name, Target Date, Status, Description. |
 | `last-period` | Previous complete week for the organization's week start. Days newest first. Days with no intervals omitted. |
 | `daily` | The 30 calendar days ending today. Dates newest first. |
 | `weekly` | Weeks whose start is on or after today minus 364 days, at most 52 weeks. Newest first. |
@@ -210,6 +234,6 @@ A week row is labeled `Week of YYYY-MM-DD`. Hours and minutes round to the neare
 
 The `client` and `employer` organization layouts include these blocks. Notes already created do not gain them.
 
-An empty window still shows the section heading, then a paragraph. The block redraws when metadata changes. A body-only edit does not redraw it.
+An empty window still shows the section heading, then a paragraph. The block redraws when metadata changes. An active-projects block also redraws when Apply stores a new comparison. A body-only edit does not redraw it.
 
 Container class: `.msprj-time-report`, with `data-section` set to the section token. Snippet variables: `--msprj-report-title-color`, `--msprj-report-group-color`, `--msprj-report-header-rule`, `--msprj-report-row-rule`.

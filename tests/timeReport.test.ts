@@ -7,6 +7,8 @@ import {
 	parseReportSource,
 	projectNoteDescription,
 	projectReportLabel,
+	projectStatusIsActive,
+	reportComparisonChanged,
 	type ReportFormats,
 	type ReportInterval,
 	type ReportTaskInput,
@@ -81,6 +83,53 @@ test('active projects list active notes and omit general admin, name linked, sor
 	]);
 	assert.equal(report.groups[0]?.table.rows[0]?.linkIndex, 1);
 	assert.equal(report.groups[0]?.table.rows[0]?.linkPath, 'Projects/a.md');
+});
+
+test('active projects match the applied active values and ignore case', () => {
+	assert.equal(projectStatusIsActive(' Active ', ['active']), true);
+	assert.equal(projectStatusIsActive('LIVE', ['live', 'active']), true);
+	assert.equal(projectStatusIsActive('complete', ['active']), false);
+	assert.equal(projectStatusIsActive('', ['active']), false);
+	assert.equal(projectStatusIsActive('active', []), false);
+	assert.equal(reportComparisonChanged(null, ['active']), false);
+	assert.equal(reportComparisonChanged(null, ['live']), true);
+	assert.equal(reportComparisonChanged(null, []), true);
+	assert.equal(reportComparisonChanged(['live', 'active'], ['live', 'active']), false);
+	assert.equal(reportComparisonChanged(['live', 'active'], ['active', 'live']), true);
+
+	const projects = [
+		{
+			code: 'AAA',
+			name: 'Live',
+			path: 'Projects/a.md',
+			status: ' Live ',
+			generalAdmin: false,
+			due: '',
+			description: '',
+		},
+		{
+			code: 'BBB',
+			name: 'Old active',
+			path: 'Projects/b.md',
+			status: 'active',
+			generalAdmin: false,
+			due: '',
+			description: '',
+		},
+		{
+			code: 'ADM',
+			name: 'Admin',
+			path: 'Projects/admin.md',
+			status: 'live',
+			generalAdmin: true,
+			due: '',
+			description: '',
+		},
+	];
+	const report = buildReport('active-projects', [], decimalMonday, '2026-11-15', projects, ['live']);
+	assert.deepEqual(report.groups[0]?.table.rows.map((row) => row.cells[0]), ['AAA']);
+	const none = buildReport('active-projects', [], decimalMonday, '2026-11-15', projects, []);
+	assert.equal(none.empty, 'No active projects.');
 });
 
 test('an organization with no active projects keeps the heading', () => {

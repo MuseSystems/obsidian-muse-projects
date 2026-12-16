@@ -37,6 +37,7 @@ import { formatTaskCode, suggestTaskBasename } from './slug';
 import {
 	storedDate,
 } from './taskListFields';
+import type { StatusValue } from './statusLists';
 import { firstCycledStatus, isTerminalStatus } from './taskStatuses';
 import { newObjectId } from './uuid';
 
@@ -62,6 +63,7 @@ export async function createTaskNote(
 	project: ResolvedProject,
 	fields: CreateTaskFields,
 	templatesPath: string,
+	statuses: readonly StatusValue[],
 ): Promise<TFile> {
 	const title = fields.title.trim();
 	if (!title) {
@@ -188,9 +190,10 @@ export async function createTaskNote(
 		fm[MSPRJ_TSK_BILLABLE] = fields.billable;
 		fm[MSPRJ_TSK_SCHEDULED] = scheduled;
 		if (typeof fm[MSPRJ_TSK_STATUS] !== 'string' || !fm[MSPRJ_TSK_STATUS].trim()) {
-			fm[MSPRJ_TSK_STATUS] = firstCycledStatus();
+			const first = firstCycledStatus(statuses);
+			if (first) fm[MSPRJ_TSK_STATUS] = first;
 		}
-		if (isTerminalStatus(fm[MSPRJ_TSK_STATUS])) {
+		if (isTerminalStatus(fm[MSPRJ_TSK_STATUS], statuses)) {
 			if (storedDate(fm[MSPRJ_TSK_COMPLETED]) === null) {
 				fm[MSPRJ_TSK_COMPLETED] = todayLocalISODate();
 			}

@@ -24,6 +24,8 @@ Owner is the organization note the command started from, when it started from on
 
 The destination picker omits the templates folder. Create refuses a destination inside it. If writing the organization note fails after the layout is copied, the new folder is deleted. The command opens the new note.
 
+An organization can also be created from outside the app. The URI action is `muse-projects`. Pass `do=new-organization`, `title`, `code`, and `billable` (`true` or `false`). `name` is accepted in place of `title`. The two must match when both are set. `owner` is a parent organization note path or a unique organization code. `folder` is the destination. When `folder` is omitted and `owner` is set, the new folder is created in that note's folder. When `owner` is omitted, the parent is the nearest organization at or above `folder`, and none leaves a root. `folder` is required when there is no parent. `folderName` and `filename` are optional and follow the form when omitted. `skeleton` is a layout folder name. Omitted, or `default`, uses the vault default. `projectSkeleton` and `taskTemplate` are optional child overrides. Omitted stores neither. `weekStart`, `durationFormat`, and `clockFormat` are optional and start at the plugin standards. The CLI command is `muse-projects:new-organization`. The CLI result includes the created path and code. The URI opens the created note.
+
 ### Frontmatter
 
 | Field | Role |
@@ -40,6 +42,7 @@ The destination picker omits the templates folder. Create refuses a destination 
 | `msprj_org_skel_project` | Project layout folder name. Empty means `scaffolds/project/default`, or an empty layout when that folder is missing. A stored `default` stays on `scaffolds/project/default`. |
 | `msprj_org_tpl_task` | Task note template stem (for example `meeting` → `scaffolds/task/meeting.md`). Empty means `scaffolds/task/default.md`, then the built-in note. |
 | `msprj_org_todo_dir` | Vault path of the to-do folder for this organization. |
+| `msprj_org_status` | Text. Absent until the file menu or the editor menu writes a value from Organization statuses, in list order. A stored value that is not in the list stays on the note, checked and disabled, with the list under it. No mark, no click cycle, and no completed date. Starting values: `prospect` inactive, `active` active, `dormant` waiting, `closed` completed, `cancelled` cancelled. |
 
 A project under a child organization stores the child's code. That child's report counts the child's code. A parent report does not include a descendant organization's code.
 
@@ -70,13 +73,15 @@ The context menu offers both when an organization or a project is in scope: the 
 
 The command palette uses the active note and refuses when no organization or project is in scope. The templates folder does not offer them.
 
+A contact or a resource can also be created from outside the app. The URI action is `muse-projects`. Pass `do=new-contact` or `do=new-resource`, and `title`. `owner` is a note path. A unique organization or project code is also accepted. `folder` is a vault folder path. When `owner` is omitted, the owner is inferred from `folder`. When `folder` is omitted, the folder is inferred from `owner`. The note must resolve inside an organization or a project. `template` is an optional stem. The CLI commands are `muse-projects:new-contact` and `muse-projects:new-resource`. The CLI result includes the created path. The URI opens the created note.
+
 A to-do started from a contact or a resource is owned by that note.
 
 ## To-dos
 
 Conceptual distinction: [To-Dos](../foundational-ideas/todos.md). Daily lists: [Reporting and Bases](reporting-and-bases.md).
 
-**New To-Do** — command palette, folder right-click, note right-click. A note or folder under the templates tree does not offer it.
+**New To-Do** — command palette, folder right-click, note right-click, and the right-click on a task or to-do card or its wikilink control. A note or folder under the templates tree does not offer it. The card and the wikilink use the file they draw.
 
 The form asks for a title and a scheduled date (default today; empty allowed; relative day offsets such as `5`, `+5`, `-5`, `0` are accepted and stored as `YYYY-MM-DD`). When `scaffolds/todo/` has a named template besides `default.md`, the form offers it.
 
@@ -107,11 +112,11 @@ The containing entity is the innermost document, project, or organization. A fol
 | `msprj_tdo_title` | Display title. |
 | `msprj_tdo_code` | `todo-00042` plus the owner code segment when there is one. |
 | `msprj_owner` | Wikilink, or empty. |
-| `msprj_tdo_status` | `backlog` on create. Same status list as a task. |
+| `msprj_tdo_status` | Empty on create becomes the first cycling value in Task and to-do statuses. If none cycle, the empty status stays empty. On the starting list that value is `backlog`. Same list as a task. |
 | `msprj_todo` | On by default. |
 | `msprj_tdo_scheduled` | From the form. Empty allowed. |
 | `msprj_tdo_due` | Empty on create. |
-| `msprj_tdo_completed` | Local today when status enters `done` or `cancelled` and the completed date is empty or unchanged from before that edit. A date written with the status stays. Cleared on exit. Moving between those two stamps today unless that same edit set a date. |
+| `msprj_tdo_completed` | Local today when status enters a completed or cancelled value and the completed date is empty or unchanged from before that edit. A date written with the status stays. Cleared on exit from those types. Moving between them stamps today unless that same edit set a date. |
 | `msprj_tdo_blocked_by` | List of references. Empty on create. May name a task or a to-do. |
 
-The card shows the status mark, the code and title, and scheduled and due when set. It has no billable pill. Status clicks follow the task control ([Projects → Status control](projects.md#status-control)).
+The card shows the status mark, the code and title, and scheduled and due when set. It has no billable pill. Status clicks follow the task control ([Projects → Status control](projects.md#status-control)). Right-click follows that control's menu for this to-do.

@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MSPRJ_TSK_STATUS_VALUES } from '../src/constants';
+import { MSPRJ_PRJ_STATUS_VALUES, MSPRJ_TSK_STATUS_VALUES } from '../src/constants';
 import {
-	TASK_STATUSES,
+	DEFAULT_PROJECT_STATUSES,
+	DEFAULT_TASK_TODO_STATUSES,
+	type StatusValue,
+} from '../src/statusLists';
+import {
+	closeButtonStatus,
 	firstCycledStatus,
 	nextCycledStatus,
 	taskStatusPresentation,
@@ -10,50 +15,113 @@ import {
 import { findWikilinks, frontmatterLinkPath, linesFromText, taskLinkPath } from '../src/wikilinks';
 import { taskCardPills } from '../src/taskCardPills';
 
+const LIST = DEFAULT_TASK_TODO_STATUSES;
+
 test('status ids stay aligned with the stored vocabulary', () => {
 	assert.deepEqual(
-		TASK_STATUSES.map((status) => status.id),
+		LIST.map((status) => status.value),
 		[...MSPRJ_TSK_STATUS_VALUES],
+	);
+	assert.deepEqual(
+		DEFAULT_PROJECT_STATUSES.map((status) => status.value),
+		[...MSPRJ_PRJ_STATUS_VALUES],
+	);
+	assert.equal(
+		DEFAULT_PROJECT_STATUSES.every((status) => status.cycles === false),
+		true,
 	);
 });
 
 test('click cycle is backlog, active, done', () => {
 	assert.deepEqual(
-		TASK_STATUSES.filter((status) => status.cycles).map((status) => status.id),
+		LIST.filter((status) => status.cycles).map((status) => status.value),
 		['backlog', 'active', 'done'],
 	);
-	assert.equal(firstCycledStatus(), 'backlog');
-	assert.equal(nextCycledStatus('backlog'), 'active');
-	assert.equal(nextCycledStatus('active'), 'done');
-	assert.equal(nextCycledStatus('done'), 'backlog');
-	assert.equal(nextCycledStatus(' done '), 'backlog');
+	assert.equal(firstCycledStatus(LIST), 'backlog');
+	assert.equal(nextCycledStatus('backlog', LIST), 'active');
+	assert.equal(nextCycledStatus('active', LIST), 'done');
+	assert.equal(nextCycledStatus('done', LIST), 'backlog');
+	assert.equal(nextCycledStatus(' done ', LIST), 'backlog');
 });
 
 test('a click enters the cycle at backlog from outside it', () => {
 	for (const current of ['blocked', 'cancelled', 'nope', '', '  ', null, 3]) {
-		assert.equal(nextCycledStatus(current), 'backlog', String(current));
+		assert.equal(nextCycledStatus(current, LIST), 'backlog', String(current));
 	}
 });
 
-test('presentation trims known statuses and keeps unknown text', () => {
-	assert.deepEqual(taskStatusPresentation(' active '), {
+test('presentation follows the type and keeps unknown text', () => {
+	assert.deepEqual(taskStatusPresentation(' active ', LIST), {
 		text: 'active',
 		known: true,
 		mark: 'active',
 		strike: false,
 		color: 'var(--msprj-status-active)',
 	});
-	assert.equal(taskStatusPresentation('done').strike, true);
-	assert.equal(taskStatusPresentation('cancelled').strike, true);
-	assert.equal(taskStatusPresentation('blocked').mark, 'blocked');
-	assert.deepEqual(taskStatusPresentation('nope'), {
+	assert.equal(taskStatusPresentation('done', LIST).strike, true);
+	assert.equal(taskStatusPresentation('cancelled', LIST).strike, true);
+	assert.equal(taskStatusPresentation('blocked', LIST).mark, 'blocked');
+	assert.deepEqual(taskStatusPresentation('nope', LIST), {
 		text: 'nope',
 		known: false,
 		mark: 'unknown',
 		strike: false,
 		color: null,
 	});
-	assert.equal(taskStatusPresentation(null).text, '');
+	assert.equal(taskStatusPresentation(null, LIST).text, '');
+});
+
+test('a click walks cycling values and every value of a type shares that mark', () => {
+	const custom: StatusValue[] = [
+		{ value: 'queued', type: 'inactive', cycles: true },
+		{ value: 'hold', type: 'waiting', cycles: false },
+		{ value: 'doing', type: 'active', cycles: true },
+		{ value: 'shipped', type: 'completed', cycles: true },
+		{ value: 'archived', type: 'completed', cycles: false },
+		{ value: 'dropped', type: 'cancelled', cycles: false },
+	];
+	assert.equal(firstCycledStatus(custom), 'queued');
+	assert.equal(nextCycledStatus('queued', custom), 'doing');
+	assert.equal(nextCycledStatus('doing', custom), 'shipped');
+	assert.equal(nextCycledStatus('shipped', custom), 'queued');
+	assert.equal(nextCycledStatus('hold', custom), 'queued');
+	assert.equal(nextCycledStatus('archived', custom), 'queued');
+	assert.equal(nextCycledStatus('legacy', custom), 'queued');
+	assert.equal(taskStatusPresentation('hold', custom).mark, 'blocked');
+	assert.equal(taskStatusPresentation('shipped', custom).mark, 'done');
+	assert.equal(taskStatusPresentation('archived', custom).mark, 'done');
+	assert.equal(taskStatusPresentation('archived', custom).strike, true);
+	assert.equal(taskStatusPresentation('dropped', custom).mark, 'cancelled');
+	assert.equal(taskStatusPresentation('legacy', custom).known, false);
+	assert.equal(taskStatusPresentation('legacy', custom).text, 'legacy');
+	assert.equal(firstCycledStatus([{ value: 'x', type: 'active', cycles: false }]), '');
+	assert.equal(nextCycledStatus('x', [{ value: 'x', type: 'active', cycles: false }]), 'x');
+});
+
+test('a cancelled value stays off the click, and the close buttons pick their strings', () => {
+	const list: StatusValue[] = [
+		{ value: 'queued', type: 'inactive', cycles: true },
+		{ value: 'archived', type: 'completed', cycles: false },
+		{ value: 'dropped', type: 'cancelled', cycles: true },
+		{ value: 'shipped', type: 'completed', cycles: true },
+		{ value: 'void', type: 'cancelled', cycles: false },
+	];
+	assert.equal(nextCycledStatus('queued', list), 'shipped');
+	assert.equal(nextCycledStatus('shipped', list), 'queued');
+	assert.equal(nextCycledStatus('dropped', list), 'queued');
+	assert.equal(firstCycledStatus(list), 'queued');
+	assert.equal(closeButtonStatus(list, 'completed'), 'shipped');
+	assert.equal(closeButtonStatus(list, 'cancelled'), 'dropped');
+	assert.equal(closeButtonStatus(DEFAULT_TASK_TODO_STATUSES, 'completed'), 'done');
+	assert.equal(closeButtonStatus(DEFAULT_TASK_TODO_STATUSES, 'cancelled'), 'cancelled');
+	assert.equal(
+		closeButtonStatus([{ value: 'done', type: 'completed', cycles: false }], 'completed'),
+		'',
+	);
+	assert.equal(
+		closeButtonStatus([{ value: 'backlog', type: 'inactive', cycles: true }], 'cancelled'),
+		'',
+	);
 });
 
 test('a line that is only a task link is a block span', () => {

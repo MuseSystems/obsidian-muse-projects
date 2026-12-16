@@ -91,8 +91,31 @@ export interface ReportModel {
 	groups: ReportGroup[];
 }
 
-/** Status value that puts a project in the active-projects block. */
+/** Shipped status value the active-projects report matches before Apply stores a list. */
 export const ACTIVE_PROJECT_STATUS = 'active';
+
+/** Statuses the active-projects report matches. A missing apply uses `active`. */
+export function reportActiveStatuses(
+	applied: readonly string[] | null | undefined,
+): readonly string[] {
+	return applied ?? [ACTIVE_PROJECT_STATUS];
+}
+
+/** True when the stored report comparison differs from `next`. Order and case matter. */
+export function reportComparisonChanged(
+	applied: readonly string[] | null | undefined,
+	next: readonly string[],
+): boolean {
+	const current = reportActiveStatuses(applied);
+	return current.length !== next.length || current.some((value, index) => value !== next[index]);
+}
+
+/** True when `status` matches one active value. An empty status does not match. Case is ignored. */
+export function projectStatusIsActive(status: string, activeStatuses: readonly string[]): boolean {
+	const text = status.trim().toLowerCase();
+	if (!text) return false;
+	return activeStatuses.some((value) => value.trim().toLowerCase() === text);
+}
 
 export type ReportSource =
 	| { ok: true; section: ReportSectionId; orgCode: string | null }
@@ -262,6 +285,7 @@ export function intervalsForOrganization(
 /**
  * Build one section. `today` is the local calendar date the windows are measured from.
  * `projects` supplies the organization directory for `active-projects`.
+ * `activeStatuses` is that section's comparison. Omitted, it is `active`.
  */
 export function buildReport(
 	section: ReportSectionId,
@@ -269,9 +293,10 @@ export function buildReport(
 	formats: ReportFormats,
 	today: string,
 	projects: readonly ReportProjectRef[] = [],
+	activeStatuses: readonly string[] = [ACTIVE_PROJECT_STATUS],
 ): ReportModel {
 	if (section === 'active-projects') {
-		return activeProjects(projects);
+		return activeProjects(projects, activeStatuses);
 	}
 	const title = sectionTitle(section, formats.weekStart);
 	if (section === 'last-period') {
@@ -320,9 +345,12 @@ function finish(
 	return { title, empty: null, groups: visible };
 }
 
-function activeProjects(projects: readonly ReportProjectRef[]): ReportModel {
+function activeProjects(
+	projects: readonly ReportProjectRef[],
+	activeStatuses: readonly string[],
+): ReportModel {
 	const rows = projects
-		.filter((project) => project.status.trim().toLowerCase() === ACTIVE_PROJECT_STATUS)
+		.filter((project) => projectStatusIsActive(project.status, activeStatuses))
 		.filter((project) => !project.generalAdmin)
 		.filter((project) => project.path)
 		.slice()

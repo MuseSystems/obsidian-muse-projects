@@ -30,6 +30,7 @@ const REQUIRED_TEMPLATES = [
 	'bases/daily-todos.base',
 	'bases/document.base',
 	'bases/organization.base',
+	'bases/owned.base',
 	'bases/project.base',
 	'bases/projects.base',
 	'bases/stale.base',
@@ -695,7 +696,11 @@ test('catalog bases list the vault and are not embedded', () => {
 	assert.equal((stale?.content ?? '').includes('{{msprj_templates_path}}'), true);
 	const staleParsed = parse(renderInstallTokens(stale?.content ?? '', root)) as {
 		filters?: { and?: unknown[] };
-		views?: { name?: string; type?: string }[];
+		views?: {
+			name?: string;
+			type?: string;
+			groupBy?: { property?: string; direction?: string };
+		}[];
 	};
 	assert.deepEqual(
 		staleParsed.views?.map((view) => view.name),
@@ -705,6 +710,10 @@ test('catalog bases list the vault and are not embedded', () => {
 		staleParsed.views?.every((view) => view.type === 'msprj-task-cards'),
 		true,
 	);
+	assert.equal(staleParsed.views?.[0]?.groupBy, undefined);
+	const statusGroup = { property: 'formula.noteStatus', direction: 'ASC' };
+	assert.deepEqual(staleParsed.views?.[1]?.groupBy, statusGroup);
+	assert.deepEqual(staleParsed.views?.[2]?.groupBy, statusGroup);
 	assert.equal(staleParsed.filters?.and?.includes(`!file.inFolder("${root}")`), true);
 
 	const tasksParsed = parse(renderInstallTokens(tasks?.content ?? '', root)) as {
@@ -777,6 +786,55 @@ test('every base that defines isDependencyBlocked uses the same formula', () => 
 		'bases/tasks.base',
 	]);
 	assert.equal(new Set(formulas.values()).size, 1);
+});
+
+test('owned.base lists to-dos by owner and the task scaffold embeds it', () => {
+	const root = 'Templates/Muse Projects';
+	const owned = BUNDLED_TEMPLATES.find((file) => file.path === 'bases/owned.base');
+	assert.equal(owned?.content.includes('file.inFolder(this.file.folder)'), false);
+	assert.equal(owned?.content.includes('formula.ownerFile.path == this.file.path'), true);
+	assert.equal(owned?.content.includes('.replace(/#.*$/, "")'), true);
+	assert.equal(owned?.content.includes('- \'!file.inFolder("{{msprj_templates_path}}")\''), true);
+	const parsed = parse(renderInstallTokens(owned?.content ?? '', root)) as {
+		filters?: { and?: string[] };
+		formulas?: { ownerFile?: string; noteStatus?: string };
+		views?: {
+			name?: string;
+			type?: string;
+			filters?: { and?: string[] };
+			groupBy?: { property?: string; direction?: string };
+			sort?: { property?: string; direction?: string }[];
+		}[];
+	};
+	assert.equal(
+		parsed.filters?.and?.includes('formula.ownerFile != null && formula.ownerFile.path == this.file.path'),
+		true,
+	);
+	assert.equal(parsed.filters?.and?.includes(`!file.inFolder("${root}")`), true);
+	assert.equal(parsed.formulas?.ownerFile?.includes('#.*$'), true);
+	assert.equal(parsed.views?.length, 1);
+	assert.equal(parsed.views?.[0]?.name, 'Open to-dos');
+	assert.equal(parsed.views?.[0]?.type, 'msprj-task-cards');
+	assert.deepEqual(parsed.views?.[0]?.filters?.and, [
+		'msprj_archetype == "todo"',
+		'formula.noteStatus != "done"',
+		'formula.noteStatus != "cancelled"',
+	]);
+	assert.deepEqual(parsed.views?.[0]?.groupBy, {
+		property: 'formula.noteStatus',
+		direction: 'ASC',
+	});
+	assert.equal(parsed.views?.[0]?.sort?.[0]?.property, 'formula.noteStatus');
+	assert.equal(parsed.views?.[0]?.sort?.[1]?.property, 'formula.noteCode');
+	const task = BUNDLED_TEMPLATES.find((file) => file.path === 'scaffolds/task/default.md');
+	assert.equal(
+		task?.content.includes('![[{{msprj_templates_path}}/bases/owned.base#Open to-dos]]'),
+		true,
+	);
+	assert.equal(task?.content.includes('## Open to-dos'), true);
+	const rendered = renderInstallTokens(task?.content ?? '', root);
+	assert.equal(rendered.includes(`![[${root}/bases/owned.base#Open to-dos]]`), true);
+	assert.equal(rendered.includes('{{msprj_templates_path}}'), false);
 });
 
 function readTemplates(dir: string, prefix = ''): { path: string; content: string }[] {

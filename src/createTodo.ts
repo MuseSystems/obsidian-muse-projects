@@ -27,6 +27,7 @@ import {
 import { ensureMsprjPropertyTypes } from './propertyTypes';
 import { formatTodoCode, suggestFolderSlug, suggestTodoBasename } from './slug';
 import { storedDate } from './taskListFields';
+import type { StatusValue } from './statusLists';
 import { firstCycledStatus, isTerminalStatus } from './taskStatuses';
 import { artifactCodeForTodoOwner } from './todoContext';
 import { ownerForNewTodo } from './todoNote';
@@ -55,6 +56,7 @@ export async function createTodoNote(
 	app: App,
 	fields: CreateTodoFields,
 	templatesPath: string,
+	statuses: readonly StatusValue[],
 ): Promise<TFile> {
 	const title = fields.title.trim();
 	if (!title) {
@@ -132,9 +134,10 @@ export async function createTodoNote(
 		fm[MSPRJ_TDO_SCHEDULED] = scheduled;
 		if (typeof fm[MSPRJ_TODO] !== 'boolean') fm[MSPRJ_TODO] = true;
 		if (typeof fm[MSPRJ_TDO_STATUS] !== 'string' || !fm[MSPRJ_TDO_STATUS].trim()) {
-			fm[MSPRJ_TDO_STATUS] = firstCycledStatus();
+			const first = firstCycledStatus(statuses);
+			if (first) fm[MSPRJ_TDO_STATUS] = first;
 		}
-		if (isTerminalStatus(fm[MSPRJ_TDO_STATUS])) {
+		if (isTerminalStatus(fm[MSPRJ_TDO_STATUS], statuses)) {
 			if (storedDate(fm[MSPRJ_TDO_COMPLETED]) === null) {
 				fm[MSPRJ_TDO_COMPLETED] = todayLocalISODate();
 			}

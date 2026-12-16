@@ -11,6 +11,8 @@ import type MuseProjectsPlugin from './main';
 import {
 	closeOpenInterval,
 	appendOpenInterval,
+	switchOpenInterval,
+	openRefMatchesTodo,
 	notBeforeMessage,
 	type ClockTodoRef,
 } from './clockMutations';
@@ -48,6 +50,8 @@ export interface OpenClock {
 	startInstant: number;
 	code: string;
 	title: string;
+	/** Stored `ref` on the open interval. Empty when unset. */
+	ref: string;
 }
 
 export interface ClockScan {
@@ -92,6 +96,7 @@ export function scanClocks(app: App, templatesPath: string): ClockScan {
 				startInstant: start.instant,
 				code: task.code,
 				title: task.title,
+				ref: entry.ref,
 			});
 		}
 	}
@@ -239,6 +244,47 @@ class TaskPickModal extends FuzzySuggestModal<TaskNoteRef> {
 	}
 }
 
+/** Close the open interval on this task and append one for the to-do. One write. */
+async function switchOpenOnTask(
+	app: App,
+	target: TaskNoteRef,
+	open: OpenClock,
+	stamp: string,
+	todo: ClockTodoRef,
+	unreadable: ClockScan['unreadable'],
+): Promise<void> {
+	try {
+		const entries = await loadTimeEntries(app, target.file);
+		const switched = switchOpenInterval(entries, open.id, stamp, target.code, todo);
+		if (!switched.ok) {
+			noticeWithSkipped(switched.reason, unreadable);
+			return;
+		}
+	} catch (err) {
+		const message = err instanceof Error ? err.message : String(err);
+		noticeWithSkipped(
+			`${message} Edit time on ${target.code} can replace the list with an empty list.`,
+			unreadable,
+		);
+		return;
+	}
+
+	try {
+		await updateTimeEntries(app, target.file, (entries) =>
+			switchOpenInterval(entries, open.id, stamp, target.code, todo),
+		);
+	} catch (err) {
+		const message = err instanceof Error ? err.message : String(err);
+		noticeWithSkipped(message, unreadable);
+		return;
+	}
+
+	noticeWithSkipped(
+		`Clocked out ${open.code} — ${open.title}. Clocked in ${target.code} — ${target.title}.`,
+		unreadable,
+	);
+}
+
 async function clockInTo(
 	app: App,
 	target: TaskNoteRef,
@@ -253,7 +299,11 @@ async function clockInTo(
 
 	const stamp = stampNow();
 	const open = scan.opens[0];
-	if (open && open.file.path === target.file.path) {
+	if (
+		open &&
+		open.file.path === target.file.path &&
+		(!todo || openRefMatchesTodo(open.ref, todo.code))
+	) {
 		noticeWithSkipped(
 			`Already clocked in on ${target.code} — ${target.title}.`,
 			scan.unreadable,
@@ -262,6 +312,11 @@ async function clockInTo(
 	}
 	if (open && !(open.startInstant < (parseStamp(stamp)?.instant ?? 0))) {
 		noticeWithSkipped(notBeforeMessage(open.code, open.start, stamp), scan.unreadable);
+		return;
+	}
+
+	if (open && open.file.path === target.file.path && todo) {
+		await switchOpenOnTask(app, target, open, stamp, todo, scan.unreadable);
 		return;
 	}
 
@@ -335,7 +390,7 @@ async function clockInTo(
 	}
 }
 
-/** Clock out when this task holds the only open clock. Otherwise clock in, which may switch tasks. */
+/** Clock out when this task holds the open interval and the call is not a switch to another to-do. */
 export async function runTaskClock(
 	plugin: MuseProjectsPlugin,
 	task: TaskNoteRef,
@@ -344,7 +399,11 @@ export async function runTaskClock(
 	const templatesPath = plugin.settings.projectTemplatesPath;
 	const scan = scanClocks(plugin.app, templatesPath);
 	const open = scan.opens.length === 1 ? scan.opens[0] : undefined;
-	if (open && open.file.path === task.file.path) {
+	if (
+		open &&
+		open.file.path === task.file.path &&
+		(!todo || openRefMatchesTodo(open.ref, todo.code))
+	) {
 		await runClockOut(plugin);
 		return;
 	}

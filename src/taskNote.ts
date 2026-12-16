@@ -19,6 +19,7 @@ import {
 	isTaskArchetype,
 } from './constants';
 import { isUnderTemplatesPath } from './projectIndex';
+import { DEFAULT_TASK_TODO_STATUSES } from './statusLists';
 import { isTerminalStatus, nextCycledStatus } from './taskStatuses';
 import { nearestProjectFile } from './ownershipResolve';
 
@@ -140,7 +141,7 @@ export async function writeTaskStatus(
 			fm[MSPRJ_TSK_STATUS] = status;
 			changed = true;
 		});
-		if (plugin && (!changed || !isTerminalStatus(status))) {
+		if (plugin && (!changed || !isTerminalStatus(status, plugin.settings.taskTodoStatuses))) {
 			takeControlTaskStatusWrite(file.path);
 		}
 		if (plugin && changed) await askAboutOpenTodosOnClose(plugin, file, status);
@@ -161,13 +162,14 @@ export async function cycleTaskStatus(
 	try {
 		let written: string | null = null;
 		if (plugin) markControlTaskStatusWrite(file.path);
+		const statuses = plugin?.settings.taskTodoStatuses ?? DEFAULT_TASK_TODO_STATUSES;
 		await app.fileManager.processFrontMatter(file, (fm) => {
-			const next = nextCycledStatus(fm[MSPRJ_TSK_STATUS]);
-			if (fm[MSPRJ_TSK_STATUS] === next) return;
+			const next = nextCycledStatus(fm[MSPRJ_TSK_STATUS], statuses);
+			if (!next || fm[MSPRJ_TSK_STATUS] === next) return;
 			fm[MSPRJ_TSK_STATUS] = next;
 			written = next;
 		});
-		if (plugin && (!written || !isTerminalStatus(written))) {
+		if (plugin && (!written || !isTerminalStatus(written, statuses))) {
 			takeControlTaskStatusWrite(file.path);
 		}
 		if (plugin && written) await askAboutOpenTodosOnClose(plugin, file, written);

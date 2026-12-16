@@ -192,6 +192,7 @@ export async function runNewTodoFlow(
 					allocateNumber: () => todoAllocator(plugin)(),
 				},
 				templatesPath,
+				plugin.settings.taskTodoStatuses,
 			);
 			new Notice(`Created to-do ${file.basename}`);
 			await app.workspace.getLeaf(false).openFile(file);

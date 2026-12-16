@@ -30,6 +30,7 @@ import {
 	parseReportSource,
 	projectNoteDescription,
 	projectReportLabel,
+	reportActiveStatuses,
 	type ReportModel,
 	type ReportProjectRef,
 	type ReportRow,
@@ -46,12 +47,13 @@ interface ResolvedReport {
 	clockFormat: ClockFormat;
 }
 
-/** Render one `msprj-time-report` block and redraw it when task metadata changes. */
+/** Render one `msprj-time-report` block and redraw it when metadata changes or Apply stores the report comparison. */
 export class TimeReportBlock extends MarkdownRenderChild {
 	private alive = true;
 	private timer: number | null = null;
 	private generation = 0;
 	private handles: TaskControlHandle[] = [];
+	private stopReports: (() => void) | null = null;
 
 	constructor(
 		containerEl: HTMLElement,
@@ -63,6 +65,7 @@ export class TimeReportBlock extends MarkdownRenderChild {
 	}
 
 	onload(): void {
+		this.stopReports = this.plugin.subscribeTimeReports(() => this.schedule());
 		this.registerEvent(this.plugin.app.metadataCache.on('changed', () => this.schedule()));
 		this.registerEvent(this.plugin.app.metadataCache.on('resolved', () => this.schedule()));
 		this.registerEvent(this.plugin.app.vault.on('delete', () => this.schedule()));
@@ -72,6 +75,8 @@ export class TimeReportBlock extends MarkdownRenderChild {
 
 	onunload(): void {
 		this.alive = false;
+		this.stopReports?.();
+		this.stopReports = null;
 		if (this.timer !== null) {
 			window.clearTimeout(this.timer);
 			this.timer = null;
@@ -146,6 +151,7 @@ export class TimeReportBlock extends MarkdownRenderChild {
 			},
 			todayLocalISODate(),
 			projects,
+			reportActiveStatuses(this.plugin.settings.appliedProjectActiveStatuses),
 		);
 		drawReport(el, model, collected.skipped);
 		this.mountLinks(el);

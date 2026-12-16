@@ -50,6 +50,9 @@ views:
         - formula.noteStatus != "cancelled"
         - formula.hasRecentTime != true
         - formula.hasOpenOrRecentTodo != true
+    groupBy:
+      property: formula.noteStatus
+      direction: ASC
     order:
       - formula.noteCode
       - formula.noteStatus
@@ -67,6 +70,9 @@ views:
         - or:
             - formula.scheduledStale
             - formula.dueStale
+    groupBy:
+      property: formula.noteStatus
+      direction: ASC
     order:
       - formula.noteCode
       - formula.noteStatus

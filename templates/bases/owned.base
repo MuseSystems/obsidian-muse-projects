@@ -1,0 +1,32 @@
+filters:
+  and:
+    - 'formula.ownerFile != null && formula.ownerFile.path == this.file.path'
+    - '!file.inFolder("{{msprj_templates_path}}")'
+formulas:
+  noteStatus: if(msprj_archetype == "todo", msprj_tdo_status, msprj_tsk_status)
+  noteCode: if(msprj_archetype == "todo", msprj_tdo_code, msprj_tsk_code)
+  ownerFile: 'if(msprj_owner.isEmpty(), null, file(msprj_owner.toString().replace(/^\[\[/, "").replace(/\]\]$/, "").replace(/\|.*$/, "").replace(/#.*$/, "")))'
+properties:
+  formula.noteStatus:
+    displayName: Status
+  formula.noteCode:
+    displayName: Code
+views:
+  - type: msprj-task-cards
+    name: Open to-dos
+    filters:
+      and:
+        - msprj_archetype == "todo"
+        - formula.noteStatus != "done"
+        - formula.noteStatus != "cancelled"
+    groupBy:
+      property: formula.noteStatus
+      direction: ASC
+    order:
+      - formula.noteCode
+      - formula.noteStatus
+    sort:
+      - property: formula.noteStatus
+        direction: ASC
+      - property: formula.noteCode
+        direction: ASC

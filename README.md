@@ -67,7 +67,7 @@ On first load, if **Templates path** is empty and install was not skipped earlie
 
 ## Using
 
-Commands are in the command palette. The same creates are on a file-explorer folder menu and on a note right-click when that click supplies a destination or an owner. A multi-selection does not add them. The templates folder does not offer them.
+Commands are in the command palette. The same creates are on a file-explorer folder menu and on a note right-click when that click supplies a destination or an owner. A task or to-do card, and a wikilink replaced by the status control, offer the creates a right-click on that note would offer. A multi-selection does not add them. The templates folder does not offer them.
 
 | Command | Use |
 |---|---|
@@ -89,9 +89,17 @@ Commands are in the command palette. The same creates are on a file-explorer fol
 
 The daily note is a core Daily Notes template at `<templates path>/daily/daily`. Enable Bases and Daily notes. See [Reporting and Bases](docs/usage/reporting-and-bases.md).
 
-Organization, project, and document layouts embed bases from `<templates path>/bases/`. A view lists that note's folder. Notes already created do not gain the embeds. `tasks.base`, `projects.base`, and `stale.base` are opened as files and list the vault. See [Maintenance](docs/usage/maintenance.md) and [Reporting and Bases](docs/usage/reporting-and-bases.md).
+Organization, project, and document layouts embed bases from `<templates path>/bases/`. Those views list that note's folder. The task scaffold embeds `bases/owned.base`, view Open to-dos: the non-terminal to-dos whose `msprj_owner` is that note. Notes already created do not gain the embeds. On an existing task note, add:
 
-Tasks and to-dos can be created from outside Obsidian with the `muse-projects` URI action or the CLI commands `muse-projects:new-task` and `muse-projects:new-todo`. See [Projects](docs/usage/projects.md) and [Organizations](docs/usage/organizations.md).
+```markdown
+## Open to-dos
+
+![[<templates path>/bases/owned.base#Open to-dos]]
+```
+
+`tasks.base`, `projects.base`, and `stale.base` are opened as files and list the vault. See [Maintenance](docs/usage/maintenance.md) and [Reporting and Bases](docs/usage/reporting-and-bases.md).
+
+Organizations, projects, tasks, to-dos, documents, contacts, resources, and document subordinates can be created from outside Obsidian. The URI action is `muse-projects`, with `do` set to the action. The CLI command is `muse-projects:` plus that action: `new-organization`, `new-project`, `new-task`, `new-todo`, `new-document`, `new-contact`, `new-resource`, `new-feature`, `new-module`, `new-requirement`, `new-test-case`, `new-question`, `new-contract-term`, `new-glossary-entry`, `new-decision`. See [Organizations](docs/usage/organizations.md), [Projects](docs/usage/projects.md), and [Documents](docs/usage/documents.md).
 
 Notes are recognized by the frontmatter field `msprj_archetype`, not by the file name.
 

@@ -23,6 +23,7 @@ import {
 	type WeekStart,
 } from './weekStart';
 import { normalizeLegacyTemplateNoticeRoots } from './legacyTemplateNotice';
+import { applyInstalledStatusBases } from './applyStatusBases';
 import { installBundledTemplates, replaceUnmodifiedTemplates } from './seedTemplates';
 import {
 	normalizeStoredTemplateSeed,
@@ -30,6 +31,16 @@ import {
 	type TemplateSeedRecord,
 } from './templateSeedPlan';
 import { hideMechanicalPropertiesEnabled } from './propertyVisibilityPlan';
+import {
+	normalizeAppliedProjectActiveStatuses,
+	normalizeStatusSettings,
+	statusListError,
+	type StatusListId,
+	type StatusValue,
+} from './statusLists';
+import { renderStatusListSettings } from './statusSettings';
+import { refreshTaskControls } from './taskControl';
+import { refreshTaskEditors } from './taskSurface';
 import { taskTodoEnabled } from './taskTodo';
 import { SUBORDINATES } from './subordinates';
 import {
@@ -90,6 +101,40 @@ export interface MuseProjectsSettings {
 	 */
 	taskTodoDefault: boolean;
 	/**
+	 * Task and to-do statuses, in menu order.
+	 * The value is stored on the note and shown in the menu.
+	 * Cycle values are the mark-click order.
+	 * Unset loads the starting list.
+	 */
+	taskTodoStatuses: StatusValue[];
+	/**
+	 * Project statuses, in list order.
+	 * The file menu and the editor menu on a project note write this list.
+	 * There is no project mark and no click cycle.
+	 * Unset loads the starting list.
+	 */
+	projectStatuses: StatusValue[];
+	/**
+	 * Active project values written by Apply to installed bases.
+	 * The active-projects report matches these, ignoring case.
+	 * Null means that apply has not stored a list, and the report still matches `active`.
+	 */
+	appliedProjectActiveStatuses: string[] | null;
+	/**
+	 * Organization statuses, in list order.
+	 * The file menu and the editor menu on an organization note write `msprj_org_status`.
+	 * There is no mark and no click cycle.
+	 * Unset loads the starting list.
+	 */
+	organizationStatuses: StatusValue[];
+	/**
+	 * Document statuses, in list order.
+	 * The file menu and the editor menu on a document root write `msprj_doc_status`.
+	 * Subordinates are not included. There is no mark and no click cycle.
+	 * Unset loads the starting list.
+	 */
+	documentStatuses: StatusValue[];
+	/**
 	 * Code prefix for each subordinate type. Unique across types.
 	 * A new subordinate code is `<document code>-<prefix>-<sequence>`.
 	 * Changing a prefix affects notes created after the change.
@@ -135,6 +180,8 @@ export const DEFAULT_SETTINGS: MuseProjectsSettings = {
 	clockFormat: DEFAULT_CLOCK_FORMAT,
 	nextTodoId: 1,
 	taskTodoDefault: false,
+	...normalizeStatusSettings(undefined),
+	appliedProjectActiveStatuses: null,
 	subordinateCodePrefixes: normalizeSubordinateCodePrefixes(undefined),
 	workLogHeadingLevel: DEFAULT_WORK_LOG_HEADING_LEVEL,
 	workLogLabel: DEFAULT_WORK_LOG_LABEL,
@@ -154,6 +201,7 @@ export function normalizeSettings(stored: unknown): MuseProjectsSettings {
 			: {};
 	const path = record.projectTemplatesPath;
 	const seed = normalizeStoredTemplateSeed(stored);
+	const statuses = normalizeStatusSettings(stored);
 	return {
 		projectTemplatesPath: typeof path === 'string' ? path : DEFAULT_SETTINGS.projectTemplatesPath,
 		weekStart: parseWeekStart(record.weekStart) ?? DEFAULT_SETTINGS.weekStart,
@@ -162,6 +210,13 @@ export function normalizeSettings(stored: unknown): MuseProjectsSettings {
 		clockFormat: parseClockFormat(record.clockFormat) ?? DEFAULT_SETTINGS.clockFormat,
 		nextTodoId: parseNextTodoId(record.nextTodoId),
 		taskTodoDefault: taskTodoEnabled(record.taskTodoDefault),
+		taskTodoStatuses: statuses.taskTodoStatuses,
+		projectStatuses: statuses.projectStatuses,
+		appliedProjectActiveStatuses: normalizeAppliedProjectActiveStatuses(
+			record.appliedProjectActiveStatuses,
+		),
+		organizationStatuses: statuses.organizationStatuses,
+		documentStatuses: statuses.documentStatuses,
 		subordinateCodePrefixes: normalizeSubordinateCodePrefixes(record.subordinateCodePrefixes),
 		workLogHeadingLevel: parseWorkLogHeadingLevel(record.workLogHeadingLevel),
 		workLogLabel: parseWorkLogLabel(record.workLogLabel),
@@ -183,6 +238,8 @@ export function parseNextTodoId(value: unknown): number {
 
 export class MuseProjectsSettingTab extends PluginSettingTab {
 	plugin: MuseProjectsPlugin;
+	/** A new status row that is not stored until its value is valid. */
+	private pendingStatusRows: Partial<Record<StatusListId, StatusValue>> = {};
 
 	constructor(app: App, plugin: MuseProjectsPlugin) {
 		super(app, plugin);
@@ -337,6 +394,24 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 				}),
 			);
 
+		renderStatusListSettings({
+			containerEl,
+			current: () => ({
+				taskTodoStatuses: this.plugin.settings.taskTodoStatuses,
+				projectStatuses: this.plugin.settings.projectStatuses,
+				organizationStatuses: this.plugin.settings.organizationStatuses,
+				documentStatuses: this.plugin.settings.documentStatuses,
+			}),
+			pending: this.pendingStatusRows,
+			commit: (id, list) => this.commitStatusList(id, list),
+			redraw: () => {
+				this.display();
+			},
+			onApplyStatusBases: () => {
+				void applyInstalledStatusBases(this.plugin);
+			},
+		});
+
 		new Setting(containerEl)
 			.setName('Next to-do number')
 			.setDesc(
@@ -437,5 +512,27 @@ export class MuseProjectsSettingTab extends PluginSettingTab {
 						});
 				});
 		}
+	}
+
+	private async commitStatusList(
+		id: StatusListId,
+		list: readonly StatusValue[],
+	): Promise<boolean> {
+		const error = statusListError(list);
+		if (error) {
+			new Notice(error);
+			return false;
+		}
+		this.plugin.settings[id] = list.map((item) => ({
+			value: item.value.trim(),
+			type: item.type,
+			cycles: item.type === 'cancelled' ? false : item.cycles,
+		}));
+		await this.plugin.saveSettings();
+		if (id === 'taskTodoStatuses') {
+			refreshTaskControls();
+			refreshTaskEditors();
+		}
+		return true;
 	}
 }
